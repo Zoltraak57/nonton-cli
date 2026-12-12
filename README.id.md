@@ -1,5 +1,7 @@
 # nonton-cli
 
+[English](README.md) · Bahasa Indonesia
+
 Satu pintu masuk untuk nonton anime atau film/series dari terminal:
 
 - **Anime** → [`ani-id-cli`](https://github.com/Zoltraak57/ani-id-cli)
@@ -11,14 +13,15 @@ biasa.
 
 ## Kebutuhan
 
-- POSIX `sh`, `curl`
-- `ani-id-cli` dan `lk21-cli` terpasang dan ada di `PATH`
+- POSIX `sh` dengan `tr` (dan `cut` bila memakai `fzf`)
+- `ani-id-cli` dan `lk21-cli` terpasang dan ada di `PATH`; keduanya butuh
+  `curl` dan pemutar (`mpv` atau `vlc`)
 - `fzf` opsional; tanpa itu menu memakai input bernomor biasa
 
 ## Instalasi
 
 ```sh
-install -m 755 nonton-cli ~/.local/bin/
+install -Dm755 nonton-cli ~/.local/bin/nonton-cli
 ```
 
 Atau:
@@ -52,7 +55,7 @@ nonton-cli -a -q 720p -e 5-7 "naruto"
 | Opsi | Keterangan |
 | --- | --- |
 | `-a`, `--anime` | Langsung ke `ani-id-cli` |
-| `-f`, `--film` | Langsung ke `lk21-cli` |
+| `-f`, `--film`, `--series` | Langsung ke `lk21-cli` |
 | `-h`, `--help` | Tampilkan bantuan |
 | `-V`, `--version` | Tampilkan versi |
 
@@ -69,7 +72,16 @@ dipilih, jadi history anime dan film tetap terpisah.
 | --- | --- | --- |
 | `NONTON_ANIME_CLI` | `ani-id-cli` | Perintah anime |
 | `NONTON_FILM_CLI` | `lk21-cli` | Perintah film/series |
-| `NONTON_MENU` | `fzf` bila ada | `fzf` atau `plain` |
+| `NONTON_MENU` | `fzf` bila stdin/stderr terminal dan `fzf` ada, selain itu `plain` | `fzf` atau `plain` |
+
+## Kode keluar
+
+| Kode | Arti |
+| --- | --- |
+| 0 | Backend selesai dengan sukses (atau `-h`/`-V`) |
+| 1 | Backend tidak ada, `NONTON_MENU` tidak dikenal, atau menu dibatalkan |
+| 2 | Tanpa `-a`/`-f` dan tanpa input interaktif (`EOF` atau bukan terminal) |
+| lainnya | Kode keluar backend yang dipilih |
 
 ## Pengembangan
 

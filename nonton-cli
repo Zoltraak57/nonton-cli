@@ -23,6 +23,7 @@ Pemakaian:
 Opsi:
   -a, --anime       langsung ke ani-id-cli (anime)
   -f, --film        langsung ke lk21-cli (film/series)
+      --series      sama dengan --film
   -h, --help        tampilkan bantuan
   -V, --version     tampilkan versi
 
@@ -38,7 +39,7 @@ Contoh:
 Lingkungan:
   NONTON_ANIME_CLI   perintah anime (default: ani-id-cli)
   NONTON_FILM_CLI    perintah film  (default: lk21-cli)
-  NONTON_MENU        fzf atau plain (default: fzf bila ada)
+  NONTON_MENU        fzf atau plain (default: fzf bila terminal & tersedia)
 EOF
 }
 
@@ -46,7 +47,14 @@ choose_plain() {
     while :; do
         printf 'Mau nonton apa?\n  1) Anime\n  2) Film/Series\n' >&2
         printf 'Pilihan [1]: ' >&2
-        IFS= read -r _answer || _answer=""
+        IFS= read -r _answer 2>/dev/null
+        _read_rc=$?
+        # EOF with nothing typed: stop instead of silently running a backend.
+        if [ "$_read_rc" -ne 0 ] && [ -z "$_answer" ]; then
+            printf 'Tidak ada pilihan.\n' >&2
+            exit 2
+        fi
+        _answer="$(printf '%s' "$_answer" | tr -d '[:space:]')"
         [ -z "$_answer" ] && _answer=1
         _lc="$(printf '%s' "$_answer" | tr 'A-Z' 'a-z')"
         case "$_lc" in
@@ -59,11 +67,15 @@ choose_plain() {
 
 choose_fzf() {
     _pick="$(printf 'anime\tAnime\nfilm\tFilm/Series\n' |
-        fzf --delimiter="$(printf '\t')" --with-nth=2 --prompt='Mau nonton apa? ')" ||
+        fzf --no-multi --delimiter="$(printf '\t')" --with-nth=2 --prompt='Mau nonton apa? ')" ||
         return 1
+    _pick="$(printf '%s' "$_pick" | head -n 1)"
     [ -z "$_pick" ] && return 1
     choice="$(printf '%s' "$_pick" | cut -f1)"
-    [ -n "$choice" ] || return 1
+    case "$choice" in
+        anime | film) return 0 ;;
+        *) return 1 ;;
+    esac
 }
 
 main() {
@@ -103,6 +115,7 @@ main() {
     case "$choice" in
         anime) _backend="$anime_cli" ;;
         film) _backend="$film_cli" ;;
+        *) die "Pilihan tidak dikenal: '$choice'." ;;
     esac
 
     command -v "$_backend" >/dev/null 2>&1 ||
@@ -111,7 +124,4 @@ main() {
     exec "$_backend" "$@"
 }
 
-# Sourced by the test runner: define functions, do not run.
-if [ "${NONTON_CLI_LIB:-0}" != 1 ]; then
-    main "$@"
-fi
+main "$@"

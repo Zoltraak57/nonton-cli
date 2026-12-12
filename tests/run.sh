@@ -4,8 +4,6 @@ set -u
 
 cd "$(dirname "$0")" || exit 1
 unset NONTON_MENU NONTON_ANIME_CLI NONTON_FILM_CLI
-NONTON_CLI_LIB=1 . ../nonton-cli || exit 1
-unset NONTON_CLI_LIB
 
 tests=0
 failures=0
@@ -28,6 +26,17 @@ assert_contains() {
             failures=$((failures + 1))
             printf 'not ok - %s\n  missing: [%s]\n  in:      [%s]\n' "$3" "$1" "$2" >&2
             ;;
+    esac
+}
+
+assert_not_contains() {
+    tests=$((tests + 1))
+    case "$2" in
+        *"$1"*)
+            failures=$((failures + 1))
+            printf 'not ok - %s\n  unexpected: [%s]\n  in:         [%s]\n' "$3" "$1" "$2" >&2
+            ;;
+        *) printf 'ok - %s\n' "$3" ;;
     esac
 }
 

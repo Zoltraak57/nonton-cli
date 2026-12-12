@@ -73,6 +73,38 @@ _status="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_ANIME_CLI=fail-anime \
     sh "$_exe" -a query >/dev/null 2>&1; echo $?)"
 assert_eq "7" "$_status" "the backend exit status is preserved"
 
+_out="$(printf '2' | _run_menu "one piece")"
+assert_contains "film<one piece>" "$_out" "unterminated input still selects film"
+
+_out="$(printf ' 2 \n' | _run_menu "one piece")"
+assert_contains "film<one piece>" "$_out" "surrounding whitespace is trimmed"
+
+_status="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_MENU=plain \
+    sh "$_exe" query </dev/null >/dev/null 2>&1; echo $?)"
+assert_eq "2" "$_status" "EOF at the plain menu exits 2"
+_err="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_MENU=plain \
+    sh "$_exe" query </dev/null 2>&1)"
+assert_contains "Tidak ada pilihan" "$_err" "EOF at the plain menu is reported"
+
+cat >"$_tmp_nonton/bin/cat-anime" <<'EOF'
+#!/bin/sh
+cat
+EOF
+chmod +x "$_tmp_nonton/bin/cat-anime"
+_out="$(printf '1\nkept\n' | PATH="$_tmp_nonton/bin:/usr/bin:/bin" \
+    NONTON_ANIME_CLI=cat-anime NONTON_MENU=plain sh "$_exe")"
+assert_eq "kept" "$_out" "the backend receives the rest of stdin"
+_stdout="$(printf '1\n' | PATH="$_tmp_nonton/bin:/usr/bin:/bin" \
+    NONTON_MENU=plain sh "$_exe" q 2>/dev/null)"
+assert_eq "anime<q>" "$_stdout" "menu prompts stay off stdout"
+
+_help="$(PATH="/usr/bin:/bin" NONTON_ANIME_CLI=no-such-cli \
+    sh "$_exe" -h query 2>&1)"
+assert_contains "Pemakaian:" "$_help" "-h before a query prints help"
+_status="$(PATH="/usr/bin:/bin" NONTON_ANIME_CLI=no-such-cli \
+    sh "$_exe" -h query >/dev/null 2>&1; echo $?)"
+assert_eq "0" "$_status" "-h before a query never reaches the backend"
+
 _help="$(sh "$_exe" --help 2>&1)"
 assert_contains "Pemakaian:" "$_help" "--help prints usage"
 assert_contains "-a, --anime" "$_help" "--help documents the anime flag"
@@ -107,5 +139,17 @@ assert_eq "1" "$_status" "an unknown menu mode exits 1"
 _err="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_MENU=bogus \
     sh "$_exe" query </dev/null 2>&1)"
 assert_contains "NONTON_MENU" "$_err" "an unknown menu mode is reported"
+
+mkdir -p "$_tmp_nonton/badfzf"
+cat >"$_tmp_nonton/badfzf/fzf" <<'EOF'
+#!/bin/sh
+cat >/dev/null
+printf 'Anime\n'
+EOF
+chmod +x "$_tmp_nonton/badfzf/fzf"
+_err="$(PATH="$_tmp_nonton/badfzf:$_tmp_nonton/bin:/usr/bin:/bin" \
+    NONTON_MENU=fzf sh "$_exe" query 2>&1)"
+assert_contains "Tidak ada pilihan" "$_err" "an invalid fzf selection is rejected"
+assert_not_contains "Perintah ''" "$_err" "an invalid fzf selection never execs an empty command"
 
 rm -rf "$_tmp_nonton"
