@@ -7,6 +7,7 @@ anime_cli="${NONTON_ANIME_CLI:-ani-id-cli}"
 film_cli="${NONTON_FILM_CLI:-lk21-cli}"
 menu_program="${NONTON_MENU:-}"
 choice=""
+fzf_colors='bg:#1e1e2e,fg:#cdd6f4,bg+:#313244,fg+:#f5e0dc,hl:#f38ba8,hl+:#f38ba8,pointer:#89b4fa,marker:#a6e3a1,spinner:#f5e0dc,info:#6c7086,border:#585b70,label:#89b4fa,prompt:#89b4fa,query:#cdd6f4,header:#6c7086'
 
 die() {
     printf '%s\n' "$*" >&2
@@ -65,10 +66,32 @@ choose_plain() {
     done
 }
 
+fzf_list() {
+    printf 'anime\t1) Anime\nfilm\t2) Film/Series\n'
+}
+
+# Returns true unless fzf rejects the options (exit 2). --filter makes fzf
+# parse the options and quit without needing a terminal.
+_fzf_accepts() {
+    fzf_list | fzf "$@" --filter='' >/dev/null 2>&1
+    [ $? -ne 2 ]
+}
+
 choose_fzf() {
-    _pick="$(printf 'anime\tAnime\nfilm\tFilm/Series\n' |
-        fzf --no-multi --delimiter="$(printf '\t')" --with-nth=2 --prompt='Mau nonton apa? ')" ||
-        return 1
+    if _fzf_accepts --height=8 --border=rounded --border-label=' nonton-cli '; then
+        _pick="$(fzf_list | fzf --no-multi --layout=reverse --no-info \
+            --delimiter="$(printf '\t')" --with-nth=2 \
+            --pointer='▶' --marker='✓' --prompt='Mau nonton apa? ' \
+            --header='↑/↓ pilih · Enter buka · Esc batal' --height=8 \
+            --border=rounded --border-label=' nonton-cli ' \
+            --color="$fzf_colors")" || return 1
+    else
+        _pick="$(fzf_list | fzf --no-multi --layout=reverse --no-info \
+            --delimiter="$(printf '\t')" --with-nth=2 \
+            --pointer='▶' --marker='✓' --prompt='Mau nonton apa? ' \
+            --header='↑/↓ pilih · Enter buka · Esc batal' --height=8 \
+            --color="$fzf_colors")" || return 1
+    fi
     _pick="$(printf '%s' "$_pick" | head -n 1)"
     [ -z "$_pick" ] && return 1
     choice="$(printf '%s' "$_pick" | cut -f1)"

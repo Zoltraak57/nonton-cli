@@ -113,13 +113,21 @@ assert_eq "1.0.0" "$(sh "$_exe" -V 2>&1)" "-V prints the version"
 mkdir -p "$_tmp_nonton/fzfbin"
 cat >"$_tmp_nonton/fzfbin/fzf" <<'EOF'
 #!/bin/sh
-cat >/dev/null
+printf '%s\n' "$@" >"$FZF_ARGS_FILE"
+cat >"$FZF_IN_FILE"
 printf 'film\n'
 EOF
 chmod +x "$_tmp_nonton/fzfbin/fzf"
 _out="$(PATH="$_tmp_nonton/fzfbin:$_tmp_nonton/bin:/usr/bin:/bin" \
+    FZF_ARGS_FILE="$_tmp_nonton/fzf-args" FZF_IN_FILE="$_tmp_nonton/fzf-in" \
     NONTON_MENU=fzf sh "$_exe" "one piece" 2>&1)"
 assert_contains "film<one piece>" "$_out" "the fzf menu runs the selected backend"
+_fzf_args="$(cat "$_tmp_nonton/fzf-args")"
+assert_contains "--layout=reverse" "$_fzf_args" "fzf lists items top to bottom"
+assert_contains "--border=rounded" "$_fzf_args" "fzf draws a bordered box"
+assert_contains "--no-info" "$_fzf_args" "fzf hides the match counter"
+assert_contains "--height=8" "$_fzf_args" "fzf uses a compact height"
+assert_contains "1) Anime" "$(cat "$_tmp_nonton/fzf-in")" "fzf items are numbered"
 
 cat >"$_tmp_nonton/bin/custom-anime" <<'EOF'
 #!/bin/sh
@@ -139,6 +147,20 @@ assert_eq "1" "$_status" "an unknown menu mode exits 1"
 _err="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_MENU=bogus \
     sh "$_exe" query </dev/null 2>&1)"
 assert_contains "NONTON_MENU" "$_err" "an unknown menu mode is reported"
+
+mkdir -p "$_tmp_nonton/oldfzf"
+cat >"$_tmp_nonton/oldfzf/fzf" <<'EOF'
+#!/bin/sh
+for _a in "$@"; do
+    case "$_a" in --border=*) exit 2 ;; esac
+done
+cat >/dev/null
+printf 'anime\n'
+EOF
+chmod +x "$_tmp_nonton/oldfzf/fzf"
+_out="$(PATH="$_tmp_nonton/oldfzf:$_tmp_nonton/bin:/usr/bin:/bin" \
+    NONTON_MENU=fzf sh "$_exe" "one piece" 2>&1)"
+assert_contains "anime<one piece>" "$_out" "an old fzf without borders still works"
 
 mkdir -p "$_tmp_nonton/badfzf"
 cat >"$_tmp_nonton/badfzf/fzf" <<'EOF'
