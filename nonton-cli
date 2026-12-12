@@ -57,6 +57,15 @@ choose_plain() {
     done
 }
 
+choose_fzf() {
+    _pick="$(printf 'anime\tAnime\nfilm\tFilm/Series\n' |
+        fzf --delimiter="$(printf '\t')" --with-nth=2 --prompt='Mau nonton apa? ')" ||
+        return 1
+    [ -z "$_pick" ] && return 1
+    choice="$(printf '%s' "$_pick" | cut -f1)"
+    [ -n "$choice" ] || return 1
+}
+
 main() {
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -69,14 +78,26 @@ main() {
     done
 
     if [ -z "$choice" ]; then
-        if [ "$menu_program" = plain ]; then
-            choose_plain
-        elif [ -t 0 ]; then
-            choose_plain
-        else
-            printf '%s\n' 'Pilih -a (anime) atau -f (film) saat tidak interaktif.' >&2
-            exit 2
-        fi
+        case "$menu_program" in
+            plain) choose_plain ;;
+            fzf)
+                command -v fzf >/dev/null 2>&1 || die "fzf tidak ditemukan."
+                choose_fzf || die "Tidak ada pilihan."
+                ;;
+            "")
+                if command -v fzf >/dev/null 2>&1 && [ -t 0 ] && [ -t 2 ]; then
+                    choose_fzf || die "Tidak ada pilihan."
+                elif [ -t 0 ]; then
+                    choose_plain
+                else
+                    printf '%s\n' 'Pilih -a (anime) atau -f (film) saat tidak interaktif.' >&2
+                    exit 2
+                fi
+                ;;
+            *)
+                die "NONTON_MENU harus fzf atau plain."
+                ;;
+        esac
     fi
 
     case "$choice" in

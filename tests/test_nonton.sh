@@ -78,4 +78,34 @@ assert_contains "Pemakaian:" "$_help" "--help prints usage"
 assert_contains "-a, --anime" "$_help" "--help documents the anime flag"
 assert_eq "1.0.0" "$(sh "$_exe" -V 2>&1)" "-V prints the version"
 
+mkdir -p "$_tmp_nonton/fzfbin"
+cat >"$_tmp_nonton/fzfbin/fzf" <<'EOF'
+#!/bin/sh
+cat >/dev/null
+printf 'film\n'
+EOF
+chmod +x "$_tmp_nonton/fzfbin/fzf"
+_out="$(PATH="$_tmp_nonton/fzfbin:$_tmp_nonton/bin:/usr/bin:/bin" \
+    NONTON_MENU=fzf sh "$_exe" "one piece" 2>&1)"
+assert_contains "film<one piece>" "$_out" "the fzf menu runs the selected backend"
+
+cat >"$_tmp_nonton/bin/custom-anime" <<'EOF'
+#!/bin/sh
+printf 'custom'
+for a in "$@"; do printf '<%s>' "$a"; done
+printf '\n'
+EOF
+chmod +x "$_tmp_nonton/bin/custom-anime"
+assert_eq "custom<query>" \
+    "$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_ANIME_CLI=custom-anime \
+        sh "$_exe" -a query 2>&1)" \
+    "NONTON_ANIME_CLI overrides the anime command"
+
+_status="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_MENU=bogus \
+    sh "$_exe" query </dev/null >/dev/null 2>&1; echo $?)"
+assert_eq "1" "$_status" "an unknown menu mode exits 1"
+_err="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_MENU=bogus \
+    sh "$_exe" query </dev/null 2>&1)"
+assert_contains "NONTON_MENU" "$_err" "an unknown menu mode is reported"
+
 rm -rf "$_tmp_nonton"
