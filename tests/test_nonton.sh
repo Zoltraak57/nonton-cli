@@ -113,11 +113,13 @@ assert_eq "1.0.0" "$(sh "$_exe" -V 2>&1)" "-V prints the version"
 mkdir -p "$_tmp_nonton/fzfbin"
 cat >"$_tmp_nonton/fzfbin/fzf" <<'EOF'
 #!/bin/sh
-printf '%s\n' "$@" >"$FZF_ARGS_FILE"
-cat >"$FZF_IN_FILE"
+printf '%s\n' "$@" >>"$FZF_ARGS_FILE"
+cat >>"$FZF_IN_FILE"
 printf 'film\n'
 EOF
 chmod +x "$_tmp_nonton/fzfbin/fzf"
+: >"$_tmp_nonton/fzf-args"
+: >"$_tmp_nonton/fzf-in"
 _out="$(PATH="$_tmp_nonton/fzfbin:$_tmp_nonton/bin:/usr/bin:/bin" \
     FZF_ARGS_FILE="$_tmp_nonton/fzf-args" FZF_IN_FILE="$_tmp_nonton/fzf-in" \
     NONTON_MENU=fzf sh "$_exe" "one piece" 2>&1)"
@@ -173,5 +175,25 @@ _err="$(PATH="$_tmp_nonton/badfzf:$_tmp_nonton/bin:/usr/bin:/bin" \
     NONTON_MENU=fzf sh "$_exe" query 2>&1)"
 assert_contains "Tidak ada pilihan" "$_err" "an invalid fzf selection is rejected"
 assert_not_contains "Perintah ''" "$_err" "an invalid fzf selection never execs an empty command"
+
+cat >"$_tmp_nonton/bin/env-anime" <<'EOF'
+#!/bin/sh
+printf '%s\n' "${FZF_DEFAULT_OPTS:-}"
+EOF
+chmod +x "$_tmp_nonton/bin/env-anime"
+_out="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_ANIME_CLI=env-anime \
+    sh "$_exe" -a query)"
+assert_contains "bg:#ce1126" "$_out" "backend fzf menus inherit the red theme"
+assert_contains "--border=rounded" "$_out" "backend fzf menus get a border"
+assert_contains "--height=" "$_out" "backend fzf menus get an adaptive height"
+
+_out="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" FZF_DEFAULT_OPTS='--height=20' \
+    NONTON_ANIME_CLI=env-anime sh "$_exe" -a query)"
+assert_contains "bg:#ce1126" "$_out" "the theme is still applied with user options"
+assert_contains "--height=20" "$_out" "existing FZF_DEFAULT_OPTS is preserved"
+
+_out="$(PATH="$_tmp_nonton/bin" NONTON_ANIME_CLI=env-anime \
+    /bin/sh "$_exe" -a query 2>&1)"
+assert_eq "" "$_out" "no fzf options are exported when fzf is absent"
 
 rm -rf "$_tmp_nonton"

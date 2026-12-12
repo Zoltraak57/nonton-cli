@@ -102,6 +102,19 @@ choose_fzf() {
     esac
 }
 
+# Options inherited by the backends' own fzf menus (search results, episodes,
+# quality). Adaptive height keeps short lists compact but caps long ones.
+backend_fzf_opts() {
+    _opts="--layout=reverse --no-info"
+    _opts="$_opts --pointer='▶' --marker='✓'"
+    _opts="$_opts --border=rounded --border-label=' nonton-cli '"
+    _opts="$_opts --color='$fzf_colors,$fzf_border_colors'"
+    if _fzf_accepts --height='~40%'; then
+        _opts="--height='~40%' $_opts"
+    fi
+    printf '%s' "$_opts"
+}
+
 main() {
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -144,6 +157,11 @@ main() {
 
     command -v "$_backend" >/dev/null 2>&1 ||
         die "Perintah '$_backend' tidak ditemukan. Pasang dulu atau set NONTON_ANIME_CLI/NONTON_FILM_CLI."
+
+    if command -v fzf >/dev/null 2>&1; then
+        FZF_DEFAULT_OPTS="$(backend_fzf_opts) ${FZF_DEFAULT_OPTS:-}"
+        export FZF_DEFAULT_OPTS
+    fi
 
     exec "$_backend" "$@"
 }

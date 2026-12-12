@@ -74,6 +74,11 @@ the chosen backend, so anime and film histories stay separate.
 | `NONTON_FILM_CLI` | `lk21-cli` | Film/series command |
 | `NONTON_MENU` | `fzf` when stdin/stderr are a terminal and `fzf` exists, otherwise `plain` | `fzf` or `plain` |
 
+When `fzf` is installed, `nonton-cli` also gives the backends' own fzf menus
+(search results, episodes, quality) the same red-and-white theme. An existing
+`FZF_DEFAULT_OPTS` is kept and applied after these defaults, so your options
+win.
+
 ## Exit codes
 
 | Code | Meaning |

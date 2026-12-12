@@ -74,6 +74,11 @@ dipilih, jadi history anime dan film tetap terpisah.
 | `NONTON_FILM_CLI` | `lk21-cli` | Perintah film/series |
 | `NONTON_MENU` | `fzf` bila stdin/stderr terminal dan `fzf` ada, selain itu `plain` | `fzf` atau `plain` |
 
+Bila `fzf` terpasang, `nonton-cli` juga memberi menu fzf milik backend
+(hasil pencarian, episode, kualitas) tema merah-putih yang sama.
+`FZF_DEFAULT_OPTS` yang sudah kamu set tetap dipakai dan diterapkan setelah
+default ini, jadi opsimu menang.
+
 ## Kode keluar
 
 | Kode | Arti |
