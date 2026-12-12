@@ -7,8 +7,8 @@ anime_cli="${NONTON_ANIME_CLI:-ani-id-cli}"
 film_cli="${NONTON_FILM_CLI:-lk21-cli}"
 menu_program="${NONTON_MENU:-}"
 choice=""
-fzf_colors='bg:#ffffff,fg:#2b2b2b,bg+:#ce1126,fg+:#ffffff,hl:#ce1126,hl+:#ffd7d7,pointer:#ffffff,marker:#ffffff,spinner:#ce1126,info:#6b6b6b,prompt:#ce1126,query:#2b2b2b,header:#6b6b6b'
-fzf_border_colors='border:#ce1126,label:#ce1126'
+fzf_colors='bg:#ce1126,fg:#ffffff,bg+:#ffffff,fg+:#ce1126,hl:#ffd7d7,hl+:#ce1126,pointer:#ce1126,marker:#ce1126,spinner:#ffffff,info:#ffd7d7,prompt:#ffffff,query:#ffffff,header:#ffd7d7'
+fzf_border_colors='border:#ffffff,label:#ffffff'
 
 die() {
     printf '%s\n' "$*" >&2
