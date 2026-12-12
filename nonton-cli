@@ -7,7 +7,8 @@ anime_cli="${NONTON_ANIME_CLI:-ani-id-cli}"
 film_cli="${NONTON_FILM_CLI:-lk21-cli}"
 menu_program="${NONTON_MENU:-}"
 choice=""
-fzf_colors='bg:#1e1e2e,fg:#cdd6f4,bg+:#313244,fg+:#f5e0dc,hl:#f38ba8,hl+:#f38ba8,pointer:#89b4fa,marker:#a6e3a1,spinner:#f5e0dc,info:#6c7086,border:#585b70,label:#89b4fa,prompt:#89b4fa,query:#cdd6f4,header:#6c7086'
+fzf_colors='bg:#ffffff,fg:#2b2b2b,bg+:#ce1126,fg+:#ffffff,hl:#ce1126,hl+:#ffd7d7,pointer:#ffffff,marker:#ffffff,spinner:#ce1126,info:#6b6b6b,prompt:#ce1126,query:#2b2b2b,header:#6b6b6b'
+fzf_border_colors='border:#ce1126,label:#ce1126'
 
 die() {
     printf '%s\n' "$*" >&2
@@ -84,7 +85,7 @@ choose_fzf() {
             --pointer='▶' --marker='✓' --prompt='Mau nonton apa? ' \
             --header='↑/↓ pilih · Enter buka · Esc batal' --height=8 \
             --border=rounded --border-label=' nonton-cli ' \
-            --color="$fzf_colors")" || return 1
+            --color="$fzf_colors,$fzf_border_colors")" || return 1
     else
         _pick="$(fzf_list | fzf --no-multi --layout=reverse --no-info \
             --delimiter="$(printf '\t')" --with-nth=2 \
