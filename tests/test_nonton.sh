@@ -1,0 +1,81 @@
+# End-to-end tests for the nonton-cli dispatcher. No network.
+
+_tmp_nonton="$(mktemp -d 2>/dev/null || mktemp -d -t nonton-cli)"
+mkdir -p "$_tmp_nonton/bin"
+_exe="$(cd .. && pwd)/nonton-cli"
+
+cat >"$_tmp_nonton/bin/ani-id-cli" <<'EOF'
+#!/bin/sh
+printf 'anime'
+for a in "$@"; do printf '<%s>' "$a"; done
+printf '\n'
+EOF
+chmod +x "$_tmp_nonton/bin/ani-id-cli"
+
+cat >"$_tmp_nonton/bin/lk21-cli" <<'EOF'
+#!/bin/sh
+printf 'film'
+for a in "$@"; do printf '<%s>' "$a"; done
+printf '\n'
+EOF
+chmod +x "$_tmp_nonton/bin/lk21-cli"
+
+_run_menu() {
+    PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_MENU=plain \
+        sh "$_exe" "$@" 2>&1
+}
+
+_out="$(printf '1\n' | _run_menu "one piece")"
+assert_contains "Mau nonton apa" "$_out" "menu is shown when no flag is given"
+assert_contains "anime<one piece>" "$_out" "choice 1 runs the anime backend"
+
+_out="$(printf '2\n' | _run_menu "one piece")"
+assert_contains "film<one piece>" "$_out" "choice 2 runs the film backend"
+
+_out="$(printf '\n' | _run_menu "one piece")"
+assert_contains "anime<one piece>" "$_out" "Enter defaults to anime"
+
+_out="$(printf '9\n2\n' | _run_menu "one piece")"
+assert_contains "Pilihan tidak valid" "$_out" "an invalid choice is rejected"
+assert_contains "film<one piece>" "$_out" "the menu retries after an invalid choice"
+
+assert_eq "anime<one piece>" \
+    "$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" sh "$_exe" -a "one piece" 2>&1)" \
+    "-a skips the menu"
+assert_eq "film<-c>" \
+    "$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" sh "$_exe" -f -c 2>&1)" \
+    "-f forwards the remaining flags"
+assert_eq "anime<-q><720p><-e><5-7><naruto>" \
+    "$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" sh "$_exe" -a -q 720p -e 5-7 "naruto" 2>&1)" \
+    "all remaining arguments are forwarded in order"
+assert_eq "anime<one piece>" \
+    "$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" sh "$_exe" -a "one piece" 2>&1)" \
+    "a query with a space stays one argument"
+
+_status="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" sh "$_exe" query </dev/null >/dev/null 2>&1; echo $?)"
+assert_eq "2" "$_status" "no TTY and no choice exits 2"
+_err="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" sh "$_exe" query </dev/null 2>&1)"
+assert_contains "Pilih -a" "$_err" "the non-interactive error names the flags"
+
+_status="$(PATH="/usr/bin:/bin" NONTON_ANIME_CLI=no-such-cli \
+    sh "$_exe" -a query >/dev/null 2>&1; echo $?)"
+assert_eq "1" "$_status" "a missing backend exits 1"
+_err="$(PATH="/usr/bin:/bin" NONTON_ANIME_CLI=no-such-cli \
+    sh "$_exe" -a query 2>&1)"
+assert_contains "tidak ditemukan" "$_err" "a missing backend is reported"
+
+cat >"$_tmp_nonton/bin/fail-anime" <<'EOF'
+#!/bin/sh
+exit 7
+EOF
+chmod +x "$_tmp_nonton/bin/fail-anime"
+_status="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_ANIME_CLI=fail-anime \
+    sh "$_exe" -a query >/dev/null 2>&1; echo $?)"
+assert_eq "7" "$_status" "the backend exit status is preserved"
+
+_help="$(sh "$_exe" --help 2>&1)"
+assert_contains "Pemakaian:" "$_help" "--help prints usage"
+assert_contains "-a, --anime" "$_help" "--help documents the anime flag"
+assert_eq "1.0.0" "$(sh "$_exe" -V 2>&1)" "-V prints the version"
+
+rm -rf "$_tmp_nonton"

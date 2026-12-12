@@ -1,0 +1,96 @@
+#!/bin/sh
+# nonton-cli — one entry point for anime (ani-id-cli) and film/series (lk21-cli).
+# POSIX sh. The chosen backend is exec'd with the remaining arguments.
+
+version_number="1.0.0"
+anime_cli="${NONTON_ANIME_CLI:-ani-id-cli}"
+film_cli="${NONTON_FILM_CLI:-lk21-cli}"
+menu_program="${NONTON_MENU:-}"
+choice=""
+
+die() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    cat <<EOF
+nonton-cli $version_number — pilih Anime atau Film/Series, lalu cari.
+
+Pemakaian:
+  nonton-cli [opsi] [argumen...]
+
+Opsi:
+  -a, --anime       langsung ke ani-id-cli (anime)
+  -f, --film        langsung ke lk21-cli (film/series)
+  -h, --help        tampilkan bantuan
+  -V, --version     tampilkan versi
+
+Tanpa -a/-f, muncul menu pilihan. Argumen lain diteruskan apa adanya ke CLI
+yang dipilih. Letakkan -a/-f sebelum argumen pertama.
+
+Contoh:
+  nonton-cli
+  nonton-cli -a "one piece"
+  nonton-cli -f -c
+  nonton-cli -a -q 720p -e 5-7 "naruto"
+
+Lingkungan:
+  NONTON_ANIME_CLI   perintah anime (default: ani-id-cli)
+  NONTON_FILM_CLI    perintah film  (default: lk21-cli)
+  NONTON_MENU        fzf atau plain (default: fzf bila ada)
+EOF
+}
+
+choose_plain() {
+    while :; do
+        printf 'Mau nonton apa?\n  1) Anime\n  2) Film/Series\n' >&2
+        printf 'Pilihan [1]: ' >&2
+        IFS= read -r _answer || _answer=""
+        [ -z "$_answer" ] && _answer=1
+        _lc="$(printf '%s' "$_answer" | tr 'A-Z' 'a-z')"
+        case "$_lc" in
+            1 | a | anime) choice=anime ; return 0 ;;
+            2 | f | film | series) choice=film ; return 0 ;;
+            *) printf 'Pilihan tidak valid.\n' >&2 ;;
+        esac
+    done
+}
+
+main() {
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -a | --anime) choice=anime ; shift ;;
+            -f | --film | --series) choice=film ; shift ;;
+            -h | --help) usage ; exit 0 ;;
+            -V | --version) printf '%s\n' "$version_number" ; exit 0 ;;
+            *) break ;;
+        esac
+    done
+
+    if [ -z "$choice" ]; then
+        if [ "$menu_program" = plain ]; then
+            choose_plain
+        elif [ -t 0 ]; then
+            choose_plain
+        else
+            printf '%s\n' 'Pilih -a (anime) atau -f (film) saat tidak interaktif.' >&2
+            exit 2
+        fi
+    fi
+
+    case "$choice" in
+        anime) _backend="$anime_cli" ;;
+        film) _backend="$film_cli" ;;
+    esac
+
+    command -v "$_backend" >/dev/null 2>&1 ||
+        die "Perintah '$_backend' tidak ditemukan. Pasang dulu atau set NONTON_ANIME_CLI/NONTON_FILM_CLI."
+
+    exec "$_backend" "$@"
+}
+
+# Sourced by the test runner: define functions, do not run.
+if [ "${NONTON_CLI_LIB:-0}" != 1 ]; then
+    main "$@"
+fi
