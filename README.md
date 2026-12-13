@@ -8,12 +8,6 @@
 <br>
 </p>
 
-
-
-https://github.com/user-attachments/assets/ea869dac-78ad-48b9-9166-a20818b095ac
-
-
-
 <p align=center>
 <b>English</b> · <a href="README.id.md">Bahasa Indonesia</a>
 </p>
@@ -24,6 +18,12 @@ One entry point for anime and film/series in the terminal.
 search to <a href="https://github.com/Zoltraak57/ani-id-cli">ani-id-cli</a> or
 <a href="https://github.com/Zoltraak57/lk21-cli">lk21-cli</a>.
 </h3>
+
+<h1 align="center">
+Showcase
+</h1>
+
+[nonton-cli-demo.webm](https://github.com/user-attachments/assets/ea869dac-78ad-48b9-9166-a20818b095ac)
 
 ## Table of Contents
 
