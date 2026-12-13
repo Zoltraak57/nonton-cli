@@ -2,13 +2,29 @@
 # nonton-cli — one entry point for anime (ani-id-cli) and film/series (lk21-cli).
 # POSIX sh. The chosen backend is exec'd with the remaining arguments.
 
-version_number="1.0.0"
+version_number="1.1.0"
 anime_cli="${NONTON_ANIME_CLI:-ani-id-cli}"
 film_cli="${NONTON_FILM_CLI:-lk21-cli}"
 menu_program="${NONTON_MENU:-}"
 choice=""
-fzf_colors='bg:#ce1126,fg:#ffffff,bg+:#ffffff,fg+:#ce1126,hl:#ffd7d7,hl+:#ce1126,pointer:#ce1126,marker:#ce1126,spinner:#ffffff,info:#ffd7d7,prompt:#ffffff,query:#ffffff,header:#ffd7d7'
+fzf_colors='bg:#000000,fg:#ffffff,bg+:#ffffff,fg+:#000000,hl:#ffffff,hl+:#000000,pointer:#000000,marker:#000000,spinner:#ffffff,info:#a3a3a3,prompt:#ffffff,query:#ffffff,header:#a3a3a3'
 fzf_border_colors='border:#ffffff,label:#ffffff'
+
+# Language comes from NONTON_LANG, then the command name, then Indonesian.
+lang="${NONTON_LANG:-}"
+if [ -z "$lang" ]; then
+    case "${0##*/}" in
+        *-en) lang=en ;;
+        *) lang=id ;;
+    esac
+fi
+case "$lang" in
+    id | en) ;;
+    *)
+        printf 'NONTON_LANG must be "id" or "en".\n' >&2
+        exit 2
+        ;;
+esac
 
 die() {
     printf '%s\n' "$*" >&2
@@ -16,7 +32,8 @@ die() {
 }
 
 usage() {
-    cat <<EOF
+    if [ "$lang" = id ]; then
+        cat <<EOF
 nonton-cli $version_number — pilih Anime atau Film/Series, lalu cari.
 
 Pemakaian:
@@ -32,6 +49,9 @@ Opsi:
 Tanpa -a/-f, muncul menu pilihan. Argumen lain diteruskan apa adanya ke CLI
 yang dipilih. Letakkan -a/-f sebelum argumen pertama.
 
+Bahasa: ikut nama perintah (nonton-cli-en untuk Inggris), atau set
+NONTON_LANG=id|en.
+
 Contoh:
   nonton-cli
   nonton-cli -a "one piece"
@@ -42,18 +62,61 @@ Lingkungan:
   NONTON_ANIME_CLI   perintah anime (default: ani-id-cli)
   NONTON_FILM_CLI    perintah film  (default: lk21-cli)
   NONTON_MENU        fzf atau plain (default: fzf bila terminal & tersedia)
+  NONTON_LANG        id atau en (default: dari nama perintah)
 EOF
+    else
+        cat <<EOF
+nonton-cli $version_number — pick Anime or Film/Series, then search.
+
+Usage:
+  nonton-cli [options] [arguments...]
+
+Options:
+  -a, --anime       go straight to ani-id-cli (anime)
+  -f, --film        go straight to lk21-cli (film/series)
+      --series      same as --film
+  -h, --help        show this help
+  -V, --version     show the version
+
+Without -a/-f a menu appears. Other arguments are passed to the chosen CLI
+unchanged. Put -a/-f before the first argument.
+
+Language: follows the command name (nonton-cli-en for English), or set
+NONTON_LANG=id|en.
+
+Examples:
+  nonton-cli
+  nonton-cli -a "one piece"
+  nonton-cli -f -c
+  nonton-cli -a -q 720p -e 5-7 "naruto"
+
+Environment:
+  NONTON_ANIME_CLI   anime command (default: ani-id-cli)
+  NONTON_FILM_CLI    film command  (default: lk21-cli)
+  NONTON_MENU        fzf or plain (default: fzf when a terminal and available)
+  NONTON_LANG        id or en (default: from the command name)
+EOF
+    fi
 }
 
 choose_plain() {
     while :; do
-        printf 'Mau nonton apa?\n  1) Anime\n  2) Film/Series\n' >&2
-        printf 'Pilihan [1]: ' >&2
+        if [ "$lang" = id ]; then
+            printf 'Mau nonton apa?\n  1) Anime\n  2) Film/Series\n' >&2
+            printf 'Pilihan [1]: ' >&2
+        else
+            printf 'What do you want to watch?\n  1) Anime\n  2) Film/Series\n' >&2
+            printf 'Choice [1]: ' >&2
+        fi
         IFS= read -r _answer 2>/dev/null
         _read_rc=$?
         # EOF with nothing typed: stop instead of silently running a backend.
         if [ "$_read_rc" -ne 0 ] && [ -z "$_answer" ]; then
-            printf 'Tidak ada pilihan.\n' >&2
+            if [ "$lang" = id ]; then
+                printf 'Tidak ada pilihan.\n' >&2
+            else
+                printf 'No selection.\n' >&2
+            fi
             exit 2
         fi
         _answer="$(printf '%s' "$_answer" | tr -d '[:space:]')"
@@ -62,7 +125,13 @@ choose_plain() {
         case "$_lc" in
             1 | a | anime) choice=anime ; return 0 ;;
             2 | f | film | series) choice=film ; return 0 ;;
-            *) printf 'Pilihan tidak valid.\n' >&2 ;;
+            *)
+                if [ "$lang" = id ]; then
+                    printf 'Pilihan tidak valid.\n' >&2
+                else
+                    printf 'Invalid choice.\n' >&2
+                fi
+                ;;
         esac
     done
 }
@@ -79,18 +148,25 @@ _fzf_accepts() {
 }
 
 choose_fzf() {
+    if [ "$lang" = id ]; then
+        _prompt='Mau nonton apa? '
+        _header='↑/↓ pilih · Enter buka · Esc batal'
+    else
+        _prompt='What do you want to watch? '
+        _header='↑/↓ select · Enter open · Esc cancel'
+    fi
     if _fzf_accepts --height=8 --border=rounded --border-label=' nonton-cli '; then
         _pick="$(fzf_list | fzf --no-multi --layout=reverse --no-info \
             --delimiter="$(printf '\t')" --with-nth=2 \
-            --pointer='▶' --marker='✓' --prompt='Mau nonton apa? ' \
-            --header='↑/↓ pilih · Enter buka · Esc batal' --height=8 \
+            --pointer='▶' --marker='✓' --prompt="$_prompt" \
+            --header="$_header" --height=8 \
             --border=rounded --border-label=' nonton-cli ' \
             --color="$fzf_colors,$fzf_border_colors")" || return 1
     else
         _pick="$(fzf_list | fzf --no-multi --layout=reverse --no-info \
             --delimiter="$(printf '\t')" --with-nth=2 \
-            --pointer='▶' --marker='✓' --prompt='Mau nonton apa? ' \
-            --header='↑/↓ pilih · Enter buka · Esc batal' --height=8 \
+            --pointer='▶' --marker='✓' --prompt="$_prompt" \
+            --header="$_header" --height=8 \
             --color="$fzf_colors")" || return 1
     fi
     _pick="$(printf '%s' "$_pick" | head -n 1)"
@@ -130,21 +206,47 @@ main() {
         case "$menu_program" in
             plain) choose_plain ;;
             fzf)
-                command -v fzf >/dev/null 2>&1 || die "fzf tidak ditemukan."
-                choose_fzf || die "Tidak ada pilihan."
+                if ! command -v fzf >/dev/null 2>&1; then
+                    if [ "$lang" = id ]; then
+                        die "fzf tidak ditemukan."
+                    else
+                        die "fzf not found."
+                    fi
+                fi
+                if ! choose_fzf; then
+                    if [ "$lang" = id ]; then
+                        die "Tidak ada pilihan."
+                    else
+                        die "No selection."
+                    fi
+                fi
                 ;;
             "")
                 if command -v fzf >/dev/null 2>&1 && [ -t 0 ] && [ -t 2 ]; then
-                    choose_fzf || die "Tidak ada pilihan."
+                    if ! choose_fzf; then
+                        if [ "$lang" = id ]; then
+                            die "Tidak ada pilihan."
+                        else
+                            die "No selection."
+                        fi
+                    fi
                 elif [ -t 0 ]; then
                     choose_plain
                 else
-                    printf '%s\n' 'Pilih -a (anime) atau -f (film) saat tidak interaktif.' >&2
+                    if [ "$lang" = id ]; then
+                        printf '%s\n' 'Pilih -a (anime) atau -f (film) saat tidak interaktif.' >&2
+                    else
+                        printf '%s\n' 'Use -a (anime) or -f (film) when not interactive.' >&2
+                    fi
                     exit 2
                 fi
                 ;;
             *)
-                die "NONTON_MENU harus fzf atau plain."
+                if [ "$lang" = id ]; then
+                    die "NONTON_MENU harus fzf atau plain."
+                else
+                    die "NONTON_MENU must be fzf or plain."
+                fi
                 ;;
         esac
     fi
@@ -152,11 +254,25 @@ main() {
     case "$choice" in
         anime) _backend="$anime_cli" ;;
         film) _backend="$film_cli" ;;
-        *) die "Pilihan tidak dikenal: '$choice'." ;;
+        *)
+            if [ "$lang" = id ]; then
+                die "Pilihan tidak dikenal: '$choice'."
+            else
+                die "Unknown choice: '$choice'."
+            fi
+            ;;
     esac
 
-    command -v "$_backend" >/dev/null 2>&1 ||
-        die "Perintah '$_backend' tidak ditemukan. Pasang dulu atau set NONTON_ANIME_CLI/NONTON_FILM_CLI."
+    if ! command -v "$_backend" >/dev/null 2>&1; then
+        if [ "$lang" = id ]; then
+            die "Perintah '$_backend' tidak ditemukan. Pasang dulu atau set NONTON_ANIME_CLI/NONTON_FILM_CLI."
+        else
+            die "Command '$_backend' not found. Install it first or set NONTON_ANIME_CLI/NONTON_FILM_CLI."
+        fi
+    fi
+
+    NONTON_LANG="$lang"
+    export NONTON_LANG
 
     if command -v fzf >/dev/null 2>&1; then
         FZF_DEFAULT_OPTS="$(backend_fzf_opts) ${FZF_DEFAULT_OPTS:-}"

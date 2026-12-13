@@ -108,7 +108,7 @@ assert_eq "0" "$_status" "-h before a query never reaches the backend"
 _help="$(sh "$_exe" --help 2>&1)"
 assert_contains "Pemakaian:" "$_help" "--help prints usage"
 assert_contains "-a, --anime" "$_help" "--help documents the anime flag"
-assert_eq "1.0.0" "$(sh "$_exe" -V 2>&1)" "-V prints the version"
+assert_eq "1.1.0" "$(sh "$_exe" -V 2>&1)" "-V prints the version"
 
 mkdir -p "$_tmp_nonton/fzfbin"
 cat >"$_tmp_nonton/fzfbin/fzf" <<'EOF'
@@ -176,24 +176,56 @@ _err="$(PATH="$_tmp_nonton/badfzf:$_tmp_nonton/bin:/usr/bin:/bin" \
 assert_contains "Tidak ada pilihan" "$_err" "an invalid fzf selection is rejected"
 assert_not_contains "Perintah ''" "$_err" "an invalid fzf selection never execs an empty command"
 
+ln -s "$_exe" "$_tmp_nonton/bin/nonton-cli-en"
+_out="$(printf '2\n' | PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_MENU=plain \
+    sh "$_tmp_nonton/bin/nonton-cli-en" "one piece" 2>&1)"
+assert_contains "What do you want to watch" "$_out" "nonton-cli-en speaks English"
+assert_contains "film<one piece>" "$_out" "nonton-cli-en runs the film backend"
+
+_out="$(printf '\n' | PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_LANG=en \
+    NONTON_MENU=plain sh "$_exe" "one piece" 2>&1)"
+assert_contains "What do you want to watch" "$_out" "NONTON_LANG=en switches to English"
+assert_contains "anime<one piece>" "$_out" "the English menu still defaults to anime"
+
+_out="$(printf '\n' | PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_LANG=id \
+    NONTON_MENU=plain sh "$_tmp_nonton/bin/nonton-cli-en" "one piece" 2>&1)"
+assert_contains "Mau nonton apa" "$_out" "NONTON_LANG=id overrides the command name"
+
+_err="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_LANG=en \
+    sh "$_exe" query </dev/null 2>&1)"
+assert_contains "Use -a" "$_err" "the English error names the flags"
+
+_status="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_LANG=fr \
+    sh "$_exe" -V >/dev/null 2>&1; echo $?)"
+assert_eq "2" "$_status" "an unknown language exits 2"
+_err="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_LANG=fr \
+    sh "$_exe" -V 2>&1)"
+assert_contains "NONTON_LANG" "$_err" "an unknown language is reported"
+
 cat >"$_tmp_nonton/bin/env-anime" <<'EOF'
 #!/bin/sh
-printf '%s\n' "${FZF_DEFAULT_OPTS:-}"
+printf 'lang=%s\n%s\n' "${NONTON_LANG:-}" "${FZF_DEFAULT_OPTS:-}"
 EOF
 chmod +x "$_tmp_nonton/bin/env-anime"
 _out="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_ANIME_CLI=env-anime \
     sh "$_exe" -a query)"
-assert_contains "bg:#ce1126" "$_out" "backend fzf menus inherit the red theme"
+assert_contains "bg:#000000" "$_out" "backend fzf menus inherit the black theme"
+assert_not_contains "#ce1126" "$_out" "the red theme is gone"
 assert_contains "--border=rounded" "$_out" "backend fzf menus get a border"
 assert_contains "--height=" "$_out" "backend fzf menus get an adaptive height"
+assert_contains "lang=id" "$_out" "backends receive the language"
 
 _out="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" FZF_DEFAULT_OPTS='--height=20' \
     NONTON_ANIME_CLI=env-anime sh "$_exe" -a query)"
-assert_contains "bg:#ce1126" "$_out" "the theme is still applied with user options"
+assert_contains "bg:#000000" "$_out" "the theme is still applied with user options"
 assert_contains "--height=20" "$_out" "existing FZF_DEFAULT_OPTS is preserved"
+
+_out="$(PATH="$_tmp_nonton/bin:/usr/bin:/bin" NONTON_LANG=en \
+    NONTON_ANIME_CLI=env-anime sh "$_exe" -a query)"
+assert_contains "lang=en" "$_out" "NONTON_LANG reaches the backend"
 
 _out="$(PATH="$_tmp_nonton/bin" NONTON_ANIME_CLI=env-anime \
     /bin/sh "$_exe" -a query 2>&1)"
-assert_eq "" "$_out" "no fzf options are exported when fzf is absent"
+assert_eq "lang=id" "$_out" "no fzf options are exported when fzf is absent"
 
 rm -rf "$_tmp_nonton"

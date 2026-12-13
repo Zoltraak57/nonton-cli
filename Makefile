@@ -7,9 +7,10 @@ DESTDIR ?=
 install:
 	install -d "$(DESTDIR)$(BINDIR)"
 	install -m 755 nonton-cli "$(DESTDIR)$(BINDIR)/nonton-cli"
+	ln -sf nonton-cli "$(DESTDIR)$(BINDIR)/nonton-cli-en"
 
 uninstall:
-	rm -f "$(DESTDIR)$(BINDIR)/nonton-cli"
+	rm -f "$(DESTDIR)$(BINDIR)/nonton-cli" "$(DESTDIR)$(BINDIR)/nonton-cli-en"
 
 test:
 	sh tests/run.sh

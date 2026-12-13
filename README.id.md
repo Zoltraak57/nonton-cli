@@ -7,9 +7,14 @@ Satu pintu masuk untuk nonton anime atau film/series dari terminal:
 - **Anime** → [`ani-id-cli`](https://github.com/Zoltraak57/ani-id-cli)
 - **Film/Series** → [`lk21-cli`](https://github.com/Zoltraak57/lk21-cli)
 
-`nonton-cli` menampilkan menu kecil, lalu meneruskan pencarian ke CLI yang
-kamu pilih. Katalognya tidak digabung; kedua backend tetap bekerja seperti
-biasa.
+`nonton-cli` menampilkan menu hitam-putih minimalis, lalu meneruskan
+pencarian ke CLI yang kamu pilih. Katalognya tidak digabung; kedua backend
+tetap bekerja seperti biasa.
+
+Dua perintah memakai skrip yang sama:
+
+- `nonton-cli` — antarmuka Indonesia
+- `nonton-cli-en` — antarmuka Inggris
 
 ## Kebutuhan
 
@@ -22,6 +27,7 @@ biasa.
 
 ```sh
 install -Dm755 nonton-cli ~/.local/bin/nonton-cli
+ln -sf nonton-cli ~/.local/bin/nonton-cli-en
 ```
 
 Atau:
@@ -34,13 +40,23 @@ make install PREFIX="$HOME/.local"
 ## Pemakaian
 
 ```text
-$ nonton-cli
+$ nonton-cli                  # Indonesia
 Mau nonton apa?
   1) Anime
   2) Film/Series
 Pilihan [1]: 1
 
-Search Anime: one piece
+ Cari  Anime: one piece
+```
+
+```text
+$ nonton-cli-en               # Inggris
+What do you want to watch?
+  1) Anime
+  2) Film/Series
+Choice [1]: 1
+
+ Search  Anime: one piece
 ```
 
 Lewati menu:
@@ -73,11 +89,15 @@ dipilih, jadi history anime dan film tetap terpisah.
 | `NONTON_ANIME_CLI` | `ani-id-cli` | Perintah anime |
 | `NONTON_FILM_CLI` | `lk21-cli` | Perintah film/series |
 | `NONTON_MENU` | `fzf` bila stdin/stderr terminal dan `fzf` ada, selain itu `plain` | `fzf` atau `plain` |
+| `NONTON_LANG` | dari nama perintah (`id` atau `en`) | Bahasa antarmuka |
 
 Bila `fzf` terpasang, `nonton-cli` juga memberi menu fzf milik backend
-(hasil pencarian, episode, kualitas) tema merah-putih yang sama.
+(hasil pencarian, episode, kualitas) tema hitam-putih yang sama.
 `FZF_DEFAULT_OPTS` yang sudah kamu set tetap dipakai dan diterapkan setelah
 default ini, jadi opsimu menang.
+
+Bahasa yang dipilih juga diteruskan ke backend, jadi prompt pencariannya
+menjadi `Cari Anime:` atau `Search Anime:` sesuai bahasa.
 
 ## Kode keluar
 
