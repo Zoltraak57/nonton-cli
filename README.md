@@ -81,10 +81,7 @@ command you ran and the output.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Zoltraak57/ani-id-cli/main/install.sh | sh
-
-git clone https://github.com/Zoltraak57/lk21-cli.git
-cd lk21-cli
-make install PREFIX="$HOME/.local"
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/lk21-cli/master/install.sh | sh
 ```
 
 Then install `nonton-cli` and the English command:

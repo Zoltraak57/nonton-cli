@@ -74,10 +74,7 @@ perintah yang kamu jalankan dan keluarannya.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Zoltraak57/ani-id-cli/main/install.sh | sh
-
-git clone https://github.com/Zoltraak57/lk21-cli.git
-cd lk21-cli
-make install PREFIX="$HOME/.local"
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/lk21-cli/master/install.sh | sh
 ```
 
 Lalu pasang `nonton-cli` dan perintah bahasa Inggrisnya:
