@@ -1,4 +1,4 @@
-<p align=center>
+<img width="1200" height="330" alt="logo-banner" src="https://github.com/user-attachments/assets/e2fb9b57-551c-4b65-b150-ba9a48bc4a66" /><p align=center>
 <br>
 <a href="https://github.com/Zoltraak57/nonton-cli/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
 <a href="#tier-1-linux-macos-android"><img src="https://img.shields.io/badge/os-linux-brightgreen"></a>
@@ -7,6 +7,11 @@
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue"></a>
 <br>
 </p>
+
+<p align=center>
+<img width="2400" height="660" alt="logo-banner-dark" src="https://github.com/user-attachments/assets/a2599cdc-bc76-4206-87b9-72419abf685f" />
+
+
 
 <p align=center>
 <b>English</b> · <a href="README.id.md">Bahasa Indonesia</a>
