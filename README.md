@@ -1,4 +1,4 @@
-<img width="1200" height="330" alt="logo-banner" src="https://github.com/user-attachments/assets/e2fb9b57-551c-4b65-b150-ba9a48bc4a66" /><p align=center>
+<p align=center>
 <br>
 <a href="https://github.com/Zoltraak57/nonton-cli/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
 <a href="#tier-1-linux-macos-android"><img src="https://img.shields.io/badge/os-linux-brightgreen"></a>
