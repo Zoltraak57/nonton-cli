@@ -1,46 +1,252 @@
-# nonton-cli
+<p align=center>
+<br>
+<a href="https://github.com/Zoltraak57/nonton-cli/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
+<a href="#tier-1-linux-macos-android"><img src="https://img.shields.io/badge/os-linux-brightgreen"></a>
+<a href="#tier-1-linux-macos-android"><img src="https://img.shields.io/badge/os-mac-brightgreen"></a>
+<a href="#tier-1-linux-macos-android"><img src="https://img.shields.io/badge/os-android-yellow"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue"></a>
+<br>
+</p>
 
-[English](README.md) · Bahasa Indonesia
+<p align=center>
+<a href="README.md">English</a> · <b>Bahasa Indonesia</b>
+</p>
 
-Satu pintu masuk untuk nonton anime atau film/series dari terminal:
+<h3 align="center">
+Satu pintu masuk untuk anime dan film/series di terminal.
+<code>nonton-cli</code> menampilkan menu hitam-putih kecil, lalu meneruskan
+pencarian ke <a href="https://github.com/Zoltraak57/ani-id-cli">ani-id-cli</a>
+atau <a href="https://github.com/Zoltraak57/lk21-cli">lk21-cli</a>.
+</h3>
 
-- **Anime** → [`ani-id-cli`](https://github.com/Zoltraak57/ani-id-cli)
-- **Film/Series** → [`lk21-cli`](https://github.com/Zoltraak57/lk21-cli)
+## Table of Contents
 
-`nonton-cli` menampilkan menu hitam-putih minimalis, lalu meneruskan
-pencarian ke CLI yang kamu pilih. Katalognya tidak digabung; kedua backend
-tetap bekerja seperti biasa.
+- [Kalau ada error](#kalau-ada-error)
+- [Install](#install)
+  - [Quick install](#quick-install)
+  - [Tier 1: Linux, macOS, Android](#tier-1-linux-macos-android)
+  - [Dari source](#dari-source)
+- [Uninstall](#uninstall)
+- [Update](#update)
+- [Dependensi](#dependensi)
+- [Penggunaan](#penggunaan)
+- [Backend default](#backend-default)
+- [Anime: ani-id-cli](#anime-ani-id-cli)
+- [Film/Series: lk21-cli](#filmseries-lk21-cli)
+- [FAQ](#faq)
+- [Kontribusi](#kontribusi)
+- [Lisensi](#lisensi)
+- [Disclaimer](#disclaimer)
 
-Dua perintah memakai skrip yang sama:
+## Kalau ada error
 
-- `nonton-cli` — antarmuka Indonesia
-- `nonton-cli-en` — antarmuka Inggris
+Kalau menu tidak muncul, cek apakah `fzf` terpasang atau paksa menu biasa:
 
-## Kebutuhan
+```sh
+NONTON_MENU=plain nonton-cli
+```
 
-- POSIX `sh` dengan `tr` (dan `cut` bila memakai `fzf`)
-- `ani-id-cli` dan `lk21-cli` terpasang dan ada di `PATH`; keduanya butuh
-  `curl` dan pemutar (`mpv` atau `vlc`)
-- `fzf` opsional; tanpa itu menu memakai input bernomor biasa
+Kalau backend tidak ditemukan, pasang dulu atau arahkan `nonton-cli` ke
+perintah yang ada:
 
-## Instalasi
+```sh
+NONTON_ANIME_CLI=ani-id-cli-v3 nonton-cli -a "one piece"
+NONTON_FILM_CLI=/path/to/lk21-cli nonton-cli -f -c
+```
+
+Kalau video gagal diputar, masalahnya ada di backend, bukan di menu. Semua
+argumen diteruskan apa adanya, jadi `--debug` milik backend juga jalan lewat
+`nonton-cli`:
+
+```sh
+nonton-cli -a --debug -e 1 "one piece"
+nonton-cli -f --debug "avengers endgame"
+```
+
+Lalu buka [issue](https://github.com/Zoltraak57/nonton-cli/issues) dengan
+perintah yang kamu jalankan dan keluarannya.
+
+## Install
+
+### Quick install
+
+`nonton-cli` butuh kedua backend. Pasang dulu:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/ani-id-cli/main/install.sh | sh
+
+git clone https://github.com/Zoltraak57/lk21-cli.git
+cd lk21-cli
+make install PREFIX="$HOME/.local"
+```
+
+Lalu pasang `nonton-cli` dan perintah bahasa Inggrisnya:
+
+```sh
+mkdir -p ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/nonton-cli \
+  -o ~/.local/bin/nonton-cli
+chmod +x ~/.local/bin/nonton-cli
+ln -sf nonton-cli ~/.local/bin/nonton-cli-en
+```
+
+Atau clone repo dan biarkan `make` yang memasang:
+
+```sh
+git clone https://github.com/Zoltraak57/nonton-cli.git
+cd nonton-cli
+make install PREFIX="$HOME/.local"
+```
+
+`make install` menyalin skrip dan membuat symlink `nonton-cli-en`. Pastikan
+`~/.local/bin` ada di `PATH`.
+
+### Tier 1: Linux, macOS, Android
+
+*Platform yang didukung dan diuji.*
+
+<details><summary><b>Linux</b></summary>
+
+Pasang dependensi lewat package manager, misalnya di Debian/Ubuntu:
+
+```sh
+sudo apt install curl fzf mpv yt-dlp
+```
+
+Lalu ikuti [Quick install](#quick-install). `fzf` opsional; tanpa itu menu
+memakai input bernomor.
+
+</details>
+
+<details><summary><b>macOS</b></summary>
+
+Pasang dependensi dengan Homebrew:
+
+```sh
+brew install fzf mpv yt-dlp
+```
+
+Lalu ikuti [Quick install](#quick-install).
+
+</details>
+
+<details><summary><b>Android (Termux)</b></summary>
+
+Pasang Termux, lalu:
+
+```sh
+pkg up -y
+pkg install curl fzf mpv yt-dlp termux-am git
+```
+
+Ikuti [Quick install](#quick-install), ganti `~/.local/bin` dengan
+`$PREFIX/bin`:
+
+```sh
+ln -sf nonton-cli "$PREFIX/bin/nonton-cli-en"
+```
+
+Di Android 14, `termux-am` diperlukan agar perintah `am` bisa membuka aplikasi
+lain.
+
+#### Player
+
+Pakai APK **mpv** atau **VLC** dari Play Store/F-Droid, bukan paket `mpv` dari
+repo Termux. Termux tidak bisa melihat APK, jadi pengecekan player otomatis
+dilewati dan backend hanya mencetak peringatan.
+
+Untuk mpv:
+
+- Jalankan `termux-setup-storage` dan izinkan akses penyimpanan.
+- Buka **MPV → Settings → Advanced → mpv.conf**, lalu tambahkan:
+
+  ```txt
+  include="/storage/emulated/0/mpv/mpv.config.mp4"
+  ```
+
+- Izinkan akses penyimpanan (foto/video di Android baru) untuk Termux dan mpv.
+
+VLC tidak butuh konfigurasi tambahan; pilih lewat backend:
+
+```sh
+nonton-cli -a --vlc "one piece"
+```
+
+</details>
+
+### Dari source
+
+Cocok untuk distro lain atau kalau mau versi terbaru. Pasang
+[dependensi](#dependensi) dulu, termasuk kedua backend.
+
+```sh
+git clone https://github.com/Zoltraak57/nonton-cli.git
+cd nonton-cli
+make install PREFIX="$HOME/.local"
+```
+
+Tanpa `make`:
 
 ```sh
 install -Dm755 nonton-cli ~/.local/bin/nonton-cli
 ln -sf nonton-cli ~/.local/bin/nonton-cli-en
 ```
 
-Atau:
+## Uninstall
+
+Hapus skrip dan symlink bahasa Inggrisnya:
 
 ```sh
-make install            # /usr/local/bin
-make install PREFIX="$HOME/.local"
+rm -f ~/.local/bin/nonton-cli ~/.local/bin/nonton-cli-en
 ```
 
-## Pemakaian
+Ini tidak menyentuh backend atau riwayat tontonannya. Untuk itu, ikuti langkah
+uninstall di README [ani-id-cli](https://github.com/Zoltraak57/ani-id-cli#uninstall)
+dan [lk21-cli](https://github.com/Zoltraak57/lk21-cli#uninstall).
+
+## Update
+
+`nonton-cli` hanya satu skrip. Unduh ulang:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/nonton-cli \
+  -o ~/.local/bin/nonton-cli
+chmod +x ~/.local/bin/nonton-cli
+```
+
+Dari clone, pakai `git pull && make install PREFIX="$HOME/.local"`.
+
+Backend bisa update sendiri, dan `-U` diteruskan seperti argumen lain:
+
+```sh
+nonton-cli -a -U   # ani-id-cli-v4
+nonton-cli -f -U   # lk21-cli
+```
+
+## Dependensi
+
+- POSIX `sh` dan `tr`
+- `cut` bila memakai `fzf`
+- `fzf` opsional; tanpa itu menu memakai input bernomor biasa
+- `ani-id-cli` dan `lk21-cli` di `PATH`
+- tiap backend butuh `curl` dan player (`mpv` atau `vlc`); download memakai
+  `yt-dlp`, dengan `ffmpeg` atau `curl` sebagai cadangan
+
+## Penggunaan
+
+```sh
+nonton-cli
+nonton-cli -a "one piece"
+nonton-cli -f "avengers endgame"
+nonton-cli -f -c
+nonton-cli -a -q 720p -e 5-7 "naruto"
+nonton-cli-en
+```
+
+Menunya:
 
 ```text
-$ nonton-cli                  # Indonesia
+$ nonton-cli
 Mau nonton apa?
   1) Anime
   2) Film/Series
@@ -50,7 +256,7 @@ Pilihan [1]: 1
 ```
 
 ```text
-$ nonton-cli-en               # Inggris
+$ nonton-cli-en
 What do you want to watch?
   1) Anime
   2) Film/Series
@@ -59,14 +265,10 @@ Choice [1]: 1
  Search  Anime: one piece
 ```
 
-Lewati menu:
+Tekan Enter tanpa mengetik apa pun untuk memilih Anime. `-a` dan `-f`
+melewati menu sepenuhnya.
 
-```sh
-nonton-cli -a "one piece"        # anime
-nonton-cli -f "avengers"         # film/series
-nonton-cli -f -c                 # lanjut film terakhir
-nonton-cli -a -q 720p -e 5-7 "naruto"
-```
+### Opsi
 
 | Opsi | Keterangan |
 | --- | --- |
@@ -75,14 +277,13 @@ nonton-cli -a -q 720p -e 5-7 "naruto"
 | `-h`, `--help` | Tampilkan bantuan |
 | `-V`, `--version` | Tampilkan versi |
 
-Argumen lain diteruskan apa adanya ke backend yang dipilih, termasuk `-c`,
-`-q`, `-p`, `-s`, `-e`, `-S`, `--download`, `--debug`, `--vlc`,
-`--no-detach`, dan `-U`.
+Semua setelah `-a`/`-f` diteruskan apa adanya, jadi seluruh flag backend
+bekerja: `-c`, `-q`, `-e`, `-p`, `-s`, `-S`, `--download`, `--debug`, `--vlc`,
+`--no-detach`, `-U`, dan subcommand lk21-cli seperti `latest` atau `play`.
 
-Letakkan `-a`/`-f` sebelum argumen pertama. `-c` membaca history backend yang
-dipilih, jadi history anime dan film tetap terpisah.
+Letakkan `-a`/`-f` sebelum argumen pertama.
 
-## Lingkungan
+### Environment
 
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
@@ -99,7 +300,7 @@ default ini, jadi opsimu menang.
 Bahasa yang dipilih juga diteruskan ke backend, jadi prompt pencariannya
 menjadi `Cari Anime:` atau `Search Anime:` sesuai bahasa.
 
-## Kode keluar
+### Kode keluar
 
 | Kode | Arti |
 | --- | --- |
@@ -108,11 +309,115 @@ menjadi `Cari Anime:` atau `Search Anime:` sesuai bahasa.
 | 2 | Tanpa `-a`/`-f` dan tanpa input interaktif (`EOF` atau bukan terminal) |
 | lainnya | Kode keluar backend yang dipilih |
 
-## Pengembangan
+## Backend default
+
+`nonton-cli` tidak menggabungkan katalog. Ia menampilkan menu dan menjalankan
+satu backend, jadi `ani-id-cli` dan `lk21-cli` bekerja persis seperti saat
+dipakai sendiri. Riwayat tetap terpisah karena tiap backend menyimpan
+filenya sendiri.
 
 ```sh
-make test    # jalankan tes
-make check   # cek sintaks + tes
+nonton-cli                         # menu, Enter memilih Anime
+nonton-cli -a "one piece"          # ani-id-cli
+nonton-cli -f "avengers endgame"   # lk21-cli
+NONTON_MENU=plain nonton-cli       # menu bernomor, tanpa fzf
 ```
 
-Tes tidak memakai jaringan; backend palsu dipasang di `PATH` sementara.
+## Anime: ani-id-cli
+
+`-a` menjalankan `ani-id-cli`, launcher untuk sumber anime rekomendasi
+(mirainime.com). Semua flag dan environment backend bekerja:
+
+```sh
+nonton-cli -a one piece
+nonton-cli -a -q 720p -e 5-7 "ao ashi season 2"
+nonton-cli -a -d -e 1 "kimi no na wa"
+nonton-cli -a -c
+nonton-cli -a --debug -e 1 naruto
+```
+
+ani-id-cli menyediakan beberapa sumber berdampingan (`ani-id-cli-v1` sampai
+`-v4`). Pilih lewat `NONTON_ANIME_CLI`:
+
+```sh
+NONTON_ANIME_CLI=ani-id-cli-v3 nonton-cli -a one piece
+ANI_ID_DEFAULT=v3 nonton-cli -a one piece
+```
+
+Riwayat disimpan oleh backend, misalnya
+`~/.local/state/ani-id-cli-v4/history`.
+
+## Film/Series: lk21-cli
+
+`-f` menjalankan `lk21-cli`. Subcommand-nya juga diteruskan:
+
+```sh
+nonton-cli -f "avengers endgame"
+nonton-cli -f -c
+nonton-cli -f latest
+nonton-cli -f series --page 2
+nonton-cli -f play avengers-endgame-2019
+nonton-cli -f play queen-of-tears-2024 -s 1 -e 3
+```
+
+Flag juga diteruskan: `-p`, `-s`, `-e`, `-S`, `--server`, `--player`,
+`--download`, `--debug`, `--vlc`, `--no-detach`, dan `-U`.
+
+Riwayat disimpan di `~/.local/state/lk21-cli/history`; ganti dengan
+`LK21_STATE_DIR`.
+
+## FAQ
+
+<details>
+
+- **Bagaimana pindah ke bahasa Inggris?** Jalankan `nonton-cli-en`, atau set
+  `NONTON_LANG=en`. `NONTON_LANG=id` memaksa Indonesia lagi.
+- **Perlu fzf?** Tidak. Tanpa fzf menu meminta nomor.
+- **Bisa pakai satu backend saja?** Bisa. Pasang yang dibutuhkan dan lewati
+  yang lain; `-a` atau `-f` tidak menyentuh backend yang tidak dipakai.
+- **Apakah hasil pencariannya digabung?** Tidak. Menu hanya memilih backend;
+  pencarian lalu berjalan di dalam backend itu.
+- **Riwayat tontonan disimpan di mana?** Di file milik backend
+  (`~/.local/state/ani-id-cli-v4/history`,
+  `~/.local/state/lk21-cli/history`).
+- **Bisa dipakai untuk skrip?** Bisa: `nonton-cli -a "one piece"` dan
+  `nonton-cli -f -c` jalan tanpa menu terminal.
+- **Kenapa keluar dengan kode 2?** Tidak ada `-a`/`-f` dan tidak ada input
+  interaktif. Tambahkan flag-nya.
+- **Bisa update backend lewat sini?** Bisa: `nonton-cli -a -U` atau
+  `nonton-cli -f -U`.
+
+**Catatan:** semua opsi menu tersedia sebagai flag; lihat
+`nonton-cli --help`.
+
+</details>
+
+## Kontribusi
+
+Pull request terbuka. Untuk bug atau permintaan fitur, buka
+[issue](https://github.com/Zoltraak57/nonton-cli/issues).
+
+Sebelum mengirim PR, jalankan tes:
+
+```sh
+sh tests/run.sh
+```
+
+atau:
+
+```sh
+make check
+```
+
+Tes tidak menyentuh jaringan; backend palsu dipasang di `PATH` sementara.
+
+## Lisensi
+
+MIT. Lihat [LICENSE](LICENSE).
+
+## Disclaimer
+
+Proyek ini hanya launcher. Tidak ada video yang di-host di sini, dan tidak ada
+katalog yang di-scrape oleh `nonton-cli` sendiri. Seluruh konten berasal dari
+backend dan sumbernya; gunakan dengan bijak dan patuhi hukum yang berlaku di
+wilayah Anda.
