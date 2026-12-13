@@ -8,6 +8,12 @@
 <br>
 </p>
 
+
+
+https://github.com/user-attachments/assets/ea869dac-78ad-48b9-9166-a20818b095ac
+
+
+
 <p align=center>
 <b>English</b> · <a href="README.id.md">Bahasa Indonesia</a>
 </p>
