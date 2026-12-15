@@ -9,10 +9,14 @@ assume_yes=0
 check_deps=1
 want_help=0
 want_interactive=0
+install_backends=1
+backends_failed=0
 unknown=""
 arg_error=""
 
 default_url="${NONTON_INSTALL_URL:-https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main}"
+ani_install_url="${NONTON_ANI_INSTALL_URL:-https://raw.githubusercontent.com/Zoltraak57/ani-id-cli/main}"
+film_install_url="${NONTON_FILM_INSTALL_URL:-https://raw.githubusercontent.com/Zoltraak57/lk21-cli/master}"
 
 t() {
     case "$lang:$1" in
@@ -26,12 +30,26 @@ t() {
         id:help_yes) printf '%s' '  --yes                     Lewati konfirmasi' ;;
         en:help_nodeps) printf '%s' '  --no-deps                 Skip dependency checks' ;;
         id:help_nodeps) printf '%s' '  --no-deps                 Lewati pemeriksaan dependensi' ;;
+        en:help_nobackends) printf '%s' '  --no-backends             Do not install ani-id-cli or lk21-cli' ;;
+        id:help_nobackends) printf '%s' '  --no-backends             Jangan pasang ani-id-cli atau lk21-cli' ;;
         en:help_interactive) printf '%s' '  --interactive             Ask for confirmation when the script is run from a file' ;;
         id:help_interactive) printf '%s' '  --interactive             Minta konfirmasi saat skrip dijalankan dari file' ;;
         en:help_help) printf '%s' '  -h, --help                Show this help' ;;
         id:help_help) printf '%s' '  -h, --help                Tampilkan bantuan ini' ;;
         en:confirm_install) printf '%s' 'Install nonton-cli' ;;
         id:confirm_install) printf '%s' 'Pasang nonton-cli' ;;
+        en:confirm_backends) printf '%s' 'Install nonton-cli and its backends' ;;
+        id:confirm_backends) printf '%s' 'Pasang nonton-cli dan backend-nya' ;;
+        en:confirm_to) printf '%s' 'to' ;;
+        id:confirm_to) printf '%s' 'ke' ;;
+        en:backend_check) printf '%s' 'Checking backends...' ;;
+        id:backend_check) printf '%s' 'Memeriksa backend...' ;;
+        en:backend_present) printf '%s' 'Already installed:' ;;
+        id:backend_present) printf '%s' 'Sudah terpasang:' ;;
+        en:backend_installing) printf '%s' 'Installing' ;;
+        id:backend_installing) printf '%s' 'Memasang' ;;
+        en:backend_failed) printf '%s' 'Could not install' ;;
+        id:backend_failed) printf '%s' 'Gagal memasang' ;;
         en:confirm_to) printf '%s' 'to' ;;
         id:confirm_to) printf '%s' 'ke' ;;
         en:cancelled) printf '%s' 'Cancelled.' ;;
@@ -76,6 +94,7 @@ usage() {
     printf '%s\n' "$(t help_lang)"
     printf '%s\n' "$(t help_yes)"
     printf '%s\n' "$(t help_nodeps)"
+    printf '%s\n' "$(t help_nobackends)"
     printf '%s\n' "$(t help_interactive)"
     printf '%s\n' "$(t help_help)"
 }
@@ -118,11 +137,13 @@ check_deps() {
         printf '%s fzf\n' "$(t dep_optional)" >&2
         dep_hint fzf
     fi
-    for _backend in ani-id-cli lk21-cli; do
-        if ! command -v "$_backend" >/dev/null 2>&1; then
-            printf '%s %s\n' "$(t dep_backend)" "$_backend" >&2
-        fi
-    done
+    if [ "$install_backends" = 0 ]; then
+        for _backend in ani-id-cli lk21-cli; do
+            if ! command -v "$_backend" >/dev/null 2>&1; then
+                printf '%s %s\n' "$(t dep_backend)" "$_backend" >&2
+            fi
+        done
+    fi
     return 0
 }
 
@@ -149,6 +170,48 @@ dir_in_path() {
     return 1
 }
 
+backend_installed() {
+    command -v "$1" >/dev/null 2>&1 && return 0
+    [ -x "$prefix/$1" ] && return 0
+    return 1
+}
+
+install_backend() {
+    _name="$1"
+    _url="$2"
+    if backend_installed "$_name"; then
+        printf '%s %s\n' "$(t backend_present)" "$_name"
+        return 0
+    fi
+    printf '%s %s\n' "$(t backend_installing)" "$_name"
+    _tmp_backend="$(mktemp -d 2>/dev/null || mktemp -d -t nonton-backend)" || {
+        _tmp_backend=""
+        return 1
+    }
+    if ! curl -fsSL --max-time 30 "$_url/install.sh" \
+        -o "$_tmp_backend/install.sh" 2>/dev/null ||
+        ! sh -n "$_tmp_backend/install.sh" 2>/dev/null ||
+        ! grep -q "$_name" "$_tmp_backend/install.sh"; then
+        rm -rf "$_tmp_backend"
+        _tmp_backend=""
+        return 1
+    fi
+    if [ "$check_deps" = 0 ]; then
+        sh "$_tmp_backend/install.sh" --prefix "$prefix" --lang "$lang" \
+            --yes --no-deps
+    else
+        sh "$_tmp_backend/install.sh" --prefix "$prefix" --lang "$lang" --yes
+    fi || {
+        _status=$?
+        rm -rf "$_tmp_backend"
+        _tmp_backend=""
+        return "$_status"
+    }
+    rm -rf "$_tmp_backend"
+    _tmp_backend=""
+    backend_installed "$_name"
+}
+
 while [ $# -gt 0 ]; do
     case "$1" in
         --prefix)
@@ -171,6 +234,7 @@ while [ $# -gt 0 ]; do
         --lang=*) lang="${1#*=}" ; shift ;;
         --yes) assume_yes=1 ; shift ;;
         --no-deps) check_deps=0 ; shift ;;
+        --no-backends) install_backends=0 ; shift ;;
         --interactive) want_interactive=1 ; shift ;;
         -h | --help) want_help=1 ; shift ;;
         --) shift ; break ;;
@@ -230,10 +294,14 @@ if [ -z "$prefix" ]; then
 fi
 
 _tmp_src=""
+_tmp_backend=""
 _stage=""
 cleanup() {
     if [ -n "$_tmp_src" ]; then
         rm -rf "$_tmp_src"
+    fi
+    if [ -n "$_tmp_backend" ]; then
+        rm -rf "$_tmp_backend"
     fi
     if [ -n "$_stage" ] && [ -e "$_stage" ]; then
         rm -f "$_stage"
@@ -294,7 +362,8 @@ fi
 
 if [ "$interactive" = 1 ]; then
     _confirm_prompt="$(printf '%s %s %s? [Y/n]: ' \
-        "$(t confirm_install)" "$(t confirm_to)" "$prefix")"
+        "$(t "$([ "$install_backends" = 1 ] && echo confirm_backends || echo confirm_install)")" \
+        "$(t confirm_to)" "$prefix")"
     if [ "$script_from_file" = 0 ]; then
         printf '%s\n' "$(t err_pipe)" >&2
         printf '%s\n' "$(t cancelled)" >&2
@@ -343,8 +412,26 @@ _got="$(NONTON_LANG=en "$prefix/nonton-cli-en" -V 2>/dev/null)" || _got=""
     exit 1
 }
 
+if [ "$install_backends" = 1 ]; then
+    printf '%s\n' "$(t backend_check)"
+    install_backend ani-id-cli "$ani_install_url" || {
+        backends_failed=1
+        printf '%s %s\n' "$(t backend_failed)" ani-id-cli >&2
+        printf '  curl -fsSL %s/install.sh | sh\n' "$ani_install_url" >&2
+    }
+    install_backend lk21-cli "$film_install_url" || {
+        backends_failed=1
+        printf '%s %s\n' "$(t backend_failed)" lk21-cli >&2
+        printf '  curl -fsSL %s/install.sh | sh\n' "$film_install_url" >&2
+    }
+fi
+
 if ! dir_in_path "$prefix"; then
     printf '%s %s\n' "$prefix" "$(t path_warning)" >&2
     printf '  export PATH="%s:$PATH"\n' "$prefix" >&2
 fi
 printf '%s nonton-cli "one piece"\n' "$(t done)"
+
+if [ "$backends_failed" = 1 ]; then
+    exit 1
+fi
