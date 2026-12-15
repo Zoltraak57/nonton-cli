@@ -26,8 +26,8 @@ t() {
         id:help_yes) printf '%s' '  --yes                     Lewati konfirmasi' ;;
         en:help_nodeps) printf '%s' '  --no-deps                 Skip dependency checks' ;;
         id:help_nodeps) printf '%s' '  --no-deps                 Lewati pemeriksaan dependensi' ;;
-        en:help_interactive) printf '%s' '  --interactive             Ask for confirmation (used by tests and pipes)' ;;
-        id:help_interactive) printf '%s' '  --interactive             Minta konfirmasi (untuk tes dan pipe)' ;;
+        en:help_interactive) printf '%s' '  --interactive             Ask for confirmation when the script is run from a file' ;;
+        id:help_interactive) printf '%s' '  --interactive             Minta konfirmasi saat skrip dijalankan dari file' ;;
         en:help_help) printf '%s' '  -h, --help                Show this help' ;;
         id:help_help) printf '%s' '  -h, --help                Tampilkan bantuan ini' ;;
         en:confirm_install) printf '%s' 'Install nonton-cli' ;;
@@ -42,6 +42,8 @@ t() {
         id:err_arg) printf '%s' 'butuh nilai' ;;
         en:err_source) printf '%s' 'Source is not a valid nonton-cli script' ;;
         id:err_source) printf '%s' 'Sumber bukan skrip nonton-cli yang valid' ;;
+        en:err_pipe) printf '%s' 'Cannot ask for confirmation while the installer is piped; pass --yes instead.' ;;
+        id:err_pipe) printf '%s' 'Tidak bisa meminta konfirmasi saat installer lewat pipe; pakai --yes.' ;;
         en:err_download) printf '%s' 'Could not download' ;;
         id:err_download) printf '%s' 'Gagal mengunduh' ;;
         en:err_temp) printf '%s' 'Could not create a temporary folder' ;;
@@ -288,6 +290,11 @@ fi
 if [ "$interactive" = 1 ]; then
     _confirm_prompt="$(printf '%s %s %s? [Y/n]: ' \
         "$(t confirm_install)" "$(t confirm_to)" "$prefix")"
+    if [ ! -f "$0" ]; then
+        printf '%s\n' "$(t err_pipe)" >&2
+        printf '%s\n' "$(t cancelled)" >&2
+        exit 1
+    fi
     _confirm="$(ask "$_confirm_prompt" y)"
     case "$_confirm" in
         n | N | no | NO | tidak | Tidak | __nonton_eof__)

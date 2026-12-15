@@ -103,7 +103,7 @@ curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.
 | `--lang en\|id` | locale | Installer language |
 | `--yes` | off | Skip the confirmation |
 | `--no-deps` | off | Skip dependency checks |
-| `--interactive` | off | Ask for confirmation even when piped |
+| `--interactive` | off | Ask for confirmation when the script is run from a file |
 | `-h`, `--help` | | Help |
 
 The Indonesian installer is `install.id.sh`:

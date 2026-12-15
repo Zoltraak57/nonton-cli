@@ -102,7 +102,7 @@ curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.
 | `--lang en\|id` | locale | Bahasa installer |
 | `--yes` | mati | Lewati konfirmasi |
 | `--no-deps` | mati | Lewati pemeriksaan dependensi |
-| `--interactive` | mati | Minta konfirmasi walau lewat pipe |
+| `--interactive` | mati | Minta konfirmasi saat skrip dijalankan dari file |
 | `-h`, `--help` | | Bantuan |
 
 Installer bahasa Inggris ada di `install.sh`:
