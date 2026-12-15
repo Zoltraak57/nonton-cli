@@ -287,10 +287,15 @@ if [ "$assume_yes" = 0 ]; then
     fi
 fi
 
+script_from_file=0
+if [ -f "$0" ] && grep -q '^# nonton-cli installer' "$0" 2>/dev/null; then
+    script_from_file=1
+fi
+
 if [ "$interactive" = 1 ]; then
     _confirm_prompt="$(printf '%s %s %s? [Y/n]: ' \
         "$(t confirm_install)" "$(t confirm_to)" "$prefix")"
-    if [ ! -f "$0" ]; then
+    if [ "$script_from_file" = 0 ]; then
         printf '%s\n' "$(t err_pipe)" >&2
         printf '%s\n' "$(t cancelled)" >&2
         exit 1

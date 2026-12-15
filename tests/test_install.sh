@@ -221,6 +221,16 @@ assert_contains "pass --yes" "$_install_out" \
 _install_clean
 
 _install_new
+_install_out="$(cat ../install.sh | HOME="$_install_tmp/home" PATH="/usr/bin:/bin" \
+    NONTON_INSTALL_URL="file://$(cd .. && pwd)" \
+    /bin/sh -s -- --prefix "$_install_tmp/bin" --no-deps --interactive \
+    --lang en 2>&1)"
+assert_eq "1" "$?" "a path-invoked shell still refuses piped --interactive"
+assert_eq "no" "$([ -e "$_install_tmp/bin/nonton-cli" ] && echo yes || echo no)" \
+    "a path-invoked shell installs nothing"
+_install_clean
+
+_install_new
 mkdir -p "$_install_tmp/alone" "$_install_tmp/url"
 cp ../install.sh "$_install_tmp/alone/install.sh"
 sed 's/^version_number=.*/version_number="8.8.8"/' ../nonton-cli \
