@@ -87,11 +87,29 @@ curl -fsSL https://raw.githubusercontent.com/Zoltraak57/lk21-cli/master/install.
 Then install `nonton-cli` and the English command:
 
 ```sh
-mkdir -p ~/.local/bin
-curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/nonton-cli \
-  -o ~/.local/bin/nonton-cli
-chmod +x ~/.local/bin/nonton-cli
-ln -sf nonton-cli ~/.local/bin/nonton-cli-en
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.sh | sh
+```
+
+Pass installer options after `sh -s --`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.sh \
+  | sh -s -- --prefix "$HOME/bin" --lang en
+```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--prefix DIR` | `~/.local/bin` | Install directory |
+| `--lang en\|id` | locale | Installer language |
+| `--yes` | off | Skip the confirmation |
+| `--no-deps` | off | Skip dependency checks |
+| `--interactive` | off | Ask for confirmation even when piped |
+| `-h`, `--help` | | Help |
+
+The Indonesian installer is `install.id.sh`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.id.sh | sh
 ```
 
 Or clone the repo and let `make` do it:
@@ -211,23 +229,23 @@ and [lk21-cli](https://github.com/Zoltraak57/lk21-cli#uninstall) READMEs.
 
 ## Update
 
-`nonton-cli` is a single script. Download it again:
-
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/nonton-cli \
-  -o ~/.local/bin/nonton-cli
-chmod +x ~/.local/bin/nonton-cli
+nonton-cli -U
 ```
 
-From a clone, use `git pull && make install PREFIX="$HOME/.local"`.
+`-U` downloads the newest script from `main`, checks that it looks like
+`nonton-cli`, validates its syntax, and compares versions. The file is
+replaced only when the remote version is newer, and the `nonton-cli-en`
+symlink stays intact.
 
-The backends update themselves, and `-U` is forwarded like any other
-argument:
+The backends update themselves, and `-U` after `-a`/`-f` is forwarded:
 
 ```sh
 nonton-cli -a -U   # ani-id-cli-v4
 nonton-cli -f -U   # lk21-cli
 ```
+
+Set `NONTON_UPDATE_URL` to update from another copy.
 
 ## Dependencies
 
@@ -280,14 +298,17 @@ entirely.
 | --- | --- |
 | `-a`, `--anime` | Go straight to `ani-id-cli` |
 | `-f`, `--film`, `--series` | Go straight to `lk21-cli` |
+| `-U`, `--update` | Update `nonton-cli` itself |
 | `-h`, `--help` | Help |
 | `-V`, `--version` | Version |
 
 Everything after `-a`/`-f` is forwarded untouched, so every backend flag
 works: `-c`, `-q`, `-e`, `-p`, `-s`, `-S`, `--download`, `--debug`, `--vlc`,
-`--no-detach`, `-U`, and lk21-cli subcommands such as `latest` or `play`.
+`--no-detach`, `-U` (backend update), and lk21-cli subcommands such as
+`latest` or `play`.
 
-Put `-a`/`-f` before the first forwarded argument.
+Put `-a`/`-f` before the first forwarded argument. `-U` before any argument
+updates `nonton-cli`; `-U` after `-a`/`-f` goes to the backend.
 
 ### Environment
 
@@ -297,6 +318,7 @@ Put `-a`/`-f` before the first forwarded argument.
 | `NONTON_FILM_CLI` | `lk21-cli` | Film/series command |
 | `NONTON_MENU` | `fzf` when stdin/stderr are a terminal and `fzf` exists, otherwise `plain` | `fzf` or `plain` |
 | `NONTON_LANG` | from the command name (`id` or `en`) | Interface language |
+| `NONTON_UPDATE_URL` | GitHub raw `main` | Script URL used by `-U` |
 
 When `fzf` is installed, `nonton-cli` also gives the backends' own fzf menus
 (search results, episodes, quality) the same black-and-white theme. An
