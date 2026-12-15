@@ -82,18 +82,14 @@ command you ran and the output.
 
 ### Quick install
 
-`nonton-cli` needs both backends. Install them first:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Zoltraak57/ani-id-cli/main/install.sh | sh
-curl -fsSL https://raw.githubusercontent.com/Zoltraak57/lk21-cli/master/install.sh | sh
-```
-
-Then install `nonton-cli` and the English command:
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.sh | sh
 ```
+
+That installs `nonton-cli`, the English command, and both backends
+(`ani-id-cli`, `lk21-cli`) when they are missing. Backends that are already
+installed are left untouched; pass `--no-backends` to install only
+`nonton-cli`.
 
 Pass installer options after `sh -s --`:
 
@@ -108,6 +104,7 @@ curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.
 | `--lang en\|id` | locale | Installer language |
 | `--yes` | off | Skip the confirmation |
 | `--no-deps` | off | Skip dependency checks |
+| `--no-backends` | off | Do not install ani-id-cli or lk21-cli |
 | `--interactive` | off | Ask for confirmation when the script is run from a file |
 | `-h`, `--help` | | Help |
 
@@ -321,6 +318,8 @@ updates `nonton-cli`; `-U` after `-a`/`-f` goes to the backend.
 | `NONTON_MENU` | `fzf` when stdin/stderr are a terminal and `fzf` exists, otherwise `plain` | `fzf` or `plain` |
 | `NONTON_LANG` | from the command name (`id` or `en`) | Interface language |
 | `NONTON_UPDATE_URL` | GitHub raw `main` | Script URL used by `-U` |
+| `NONTON_ANI_INSTALL_URL` | ani-id-cli raw `main` | Installer URL used for ani-id-cli |
+| `NONTON_FILM_INSTALL_URL` | lk21-cli raw `master` | Installer URL used for lk21-cli |
 
 When `fzf` is installed, `nonton-cli` also gives the backends' own fzf menus
 (search results, episodes, quality) the same black-and-white theme. An
@@ -402,8 +401,10 @@ History is kept in `~/.local/state/lk21-cli/history`; override it with
 - **How do I switch to English?** Run `nonton-cli-en`, or set
   `NONTON_LANG=en`. `NONTON_LANG=id` forces Indonesian again.
 - **Do I need fzf?** No. Without it the menu asks for a number.
-- **Can I use only one backend?** Yes. Install the one you need and skip the
-  other; `-a` or `-f` never touches the missing one.
+- **Can I use only one backend?** Yes, but the installer adds both when they
+  are missing. To keep just one, remove the other afterwards or install with
+  `--no-backends` and add only the one you need. `-a` or `-f` never touches
+  the missing one.
 - **Does the menu merge search results?** No. It only picks the backend; the
   search then runs inside that backend.
 - **Where is watch history stored?** In the backend's own history file

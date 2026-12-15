@@ -76,18 +76,14 @@ perintah yang kamu jalankan dan keluarannya.
 
 ### Quick install
 
-`nonton-cli` butuh kedua backend. Pasang dulu:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Zoltraak57/ani-id-cli/main/install.sh | sh
-curl -fsSL https://raw.githubusercontent.com/Zoltraak57/lk21-cli/master/install.sh | sh
-```
-
-Lalu pasang `nonton-cli` dan perintah bahasa Inggrisnya:
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.id.sh | sh
 ```
+
+Perintah itu memasang `nonton-cli`, perintah bahasa Inggrisnya, dan kedua
+backend (`ani-id-cli`, `lk21-cli`) kalau belum ada. Backend yang sudah
+terpasang tidak diubah; pakai `--no-backends` kalau hanya ingin memasang
+`nonton-cli`.
 
 Opsi installer ditulis setelah `sh -s --`:
 
@@ -102,6 +98,7 @@ curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.
 | `--lang en\|id` | locale | Bahasa installer |
 | `--yes` | mati | Lewati konfirmasi |
 | `--no-deps` | mati | Lewati pemeriksaan dependensi |
+| `--no-backends` | mati | Jangan pasang ani-id-cli atau lk21-cli |
 | `--interactive` | mati | Minta konfirmasi saat skrip dijalankan dari file |
 | `-h`, `--help` | | Bantuan |
 
@@ -313,6 +310,8 @@ memperbarui `nonton-cli`; `-U` setelah `-a`/`-f` diteruskan ke backend.
 | `NONTON_MENU` | `fzf` bila stdin/stderr terminal dan `fzf` ada, selain itu `plain` | `fzf` atau `plain` |
 | `NONTON_LANG` | dari nama perintah (`id` atau `en`) | Bahasa antarmuka |
 | `NONTON_UPDATE_URL` | GitHub raw `main` | URL skrip untuk `-U` |
+| `NONTON_ANI_INSTALL_URL` | ani-id-cli raw `main` | URL installer untuk ani-id-cli |
+| `NONTON_FILM_INSTALL_URL` | lk21-cli raw `master` | URL installer untuk lk21-cli |
 
 Bila `fzf` terpasang, `nonton-cli` juga memberi menu fzf milik backend
 (hasil pencarian, episode, kualitas) tema hitam-putih yang sama.
@@ -395,8 +394,10 @@ Riwayat disimpan di `~/.local/state/lk21-cli/history`; ganti dengan
 - **Bagaimana pindah ke bahasa Inggris?** Jalankan `nonton-cli-en`, atau set
   `NONTON_LANG=en`. `NONTON_LANG=id` memaksa Indonesia lagi.
 - **Perlu fzf?** Tidak. Tanpa fzf menu meminta nomor.
-- **Bisa pakai satu backend saja?** Bisa. Pasang yang dibutuhkan dan lewati
-  yang lain; `-a` atau `-f` tidak menyentuh backend yang tidak dipakai.
+- **Bisa pakai satu backend saja?** Bisa, tapi installer memasang keduanya
+  kalau belum ada. Untuk menyisakan satu, hapus yang lain setelahnya atau
+  pasang dengan `--no-backends` lalu tambahkan sendiri yang dibutuhkan.
+  `-a` atau `-f` tidak menyentuh backend yang tidak dipakai.
 - **Apakah hasil pencariannya digabung?** Tidak. Menu hanya memilih backend;
   pencarian lalu berjalan di dalam backend itu.
 - **Riwayat tontonan disimpan di mana?** Di file milik backend
