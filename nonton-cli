@@ -2,11 +2,13 @@
 # nonton-cli — one entry point for anime (ani-id-cli) and film/series (lk21-cli).
 # POSIX sh. The chosen backend is exec'd with the remaining arguments.
 
-version_number="1.1.0"
+version_number="1.2.0"
 anime_cli="${NONTON_ANIME_CLI:-ani-id-cli}"
 film_cli="${NONTON_FILM_CLI:-lk21-cli}"
 menu_program="${NONTON_MENU:-}"
 choice=""
+update_url="${NONTON_UPDATE_URL:-https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/nonton-cli}"
+update_now=0
 fzf_colors='bg:#000000,fg:#ffffff,bg+:#ffffff,fg+:#000000,hl:#ffffff,hl+:#000000,pointer:#000000,marker:#000000,spinner:#ffffff,info:#a3a3a3,prompt:#ffffff,query:#ffffff,header:#a3a3a3'
 fzf_border_colors='border:#ffffff,label:#ffffff'
 
@@ -31,6 +33,25 @@ die() {
     exit 1
 }
 
+msg() {
+    if [ "$lang" = id ]; then
+        printf '%s\n' "$2" >&2
+    else
+        printf '%s\n' "$1" >&2
+    fi
+}
+
+msgf() {
+    _fmt_en="$1"
+    _fmt_id="$2"
+    shift 2
+    if [ "$lang" = id ]; then
+        printf "$_fmt_id\n" "$@" >&2
+    else
+        printf "$_fmt_en\n" "$@" >&2
+    fi
+}
+
 usage() {
     if [ "$lang" = id ]; then
         cat <<EOF
@@ -43,6 +64,7 @@ Opsi:
   -a, --anime       langsung ke ani-id-cli (anime)
   -f, --film        langsung ke lk21-cli (film/series)
       --series      sama dengan --film
+  -U, --update      perbarui nonton-cli sendiri
   -h, --help        tampilkan bantuan
   -V, --version     tampilkan versi
 
@@ -63,6 +85,7 @@ Lingkungan:
   NONTON_FILM_CLI    perintah film  (default: lk21-cli)
   NONTON_MENU        fzf atau plain (default: fzf bila terminal & tersedia)
   NONTON_LANG        id atau en (default: dari nama perintah)
+  NONTON_UPDATE_URL  URL skrip untuk -U
 EOF
     else
         cat <<EOF
@@ -75,6 +98,7 @@ Options:
   -a, --anime       go straight to ani-id-cli (anime)
   -f, --film        go straight to lk21-cli (film/series)
       --series      same as --film
+  -U, --update      update nonton-cli itself
   -h, --help        show this help
   -V, --version     show the version
 
@@ -95,6 +119,7 @@ Environment:
   NONTON_FILM_CLI    film command  (default: lk21-cli)
   NONTON_MENU        fzf or plain (default: fzf when a terminal and available)
   NONTON_LANG        id or en (default: from the command name)
+  NONTON_UPDATE_URL  script URL used by -U
 EOF
     fi
 }
@@ -191,16 +216,136 @@ backend_fzf_opts() {
     printf '%s' "$_opts"
 }
 
+# Compares dotted versions numerically: exit 0 when $1 is newer than $2.
+version_gt() {
+    awk -v a="$1" -v b="$2" 'BEGIN {
+        na = split(a, x, /[.-]/)
+        nb = split(b, y, /[.-]/)
+        n = (na > nb) ? na : nb
+        for (i = 1; i <= n; i++) {
+            p = (i <= na) ? x[i] + 0 : 0
+            q = (i <= nb) ? y[i] + 0 : 0
+            if (p > q) exit 0
+            if (p < q) exit 1
+        }
+        exit 1
+    }'
+}
+
+# Resolves the real script behind symlinks, so -U works through nonton-cli-en
+# and through a command found on PATH.
+self_path() {
+    _self="$1"
+    case "$_self" in
+        */*) ;;
+        *)
+            _found="$(command -v "$_self" 2>/dev/null)" || _found=""
+            [ -n "$_found" ] && _self="$_found"
+            ;;
+    esac
+    _hops=0
+    while [ -L "$_self" ] && [ "$_hops" -lt 20 ]; do
+        _link="$(readlink "$_self")" || break
+        case "$_link" in
+            /*) _self="$_link" ;;
+            *) _self="$(dirname "$_self")/$_link" ;;
+        esac
+        _hops=$((_hops + 1))
+    done
+    printf '%s\n' "$_self"
+}
+
+self_update() {
+    _path="$(self_path "$0")"
+    _dir="$(dirname "$_path")"
+    if [ -L "$_path" ]; then
+        msgf 'Could not resolve the symlink %s; readlink is required. Reinstall with install.sh or update manually.' \
+            'Gagal membaca symlink %s; readlink dibutuhkan. Pasang ulang dengan install.sh atau update manual.' \
+            "$_path"
+        exit 1
+    fi
+    if [ ! -f "$_path" ] ||
+        ! head -n 1 "$_path" | grep -q '^#!/bin/sh' ||
+        ! grep -q '^# nonton-cli' "$_path"; then
+        msg 'The running script does not look like nonton-cli. Reinstall with install.sh or update manually.' \
+            'Skrip yang berjalan bukan nonton-cli. Pasang ulang dengan install.sh atau update manual.'
+        exit 1
+    fi
+    if ! command -v curl >/dev/null 2>&1; then
+        msg 'curl is required to update.' 'curl dibutuhkan untuk memperbarui.'
+        exit 1
+    fi
+    if [ ! -w "$_dir" ]; then
+        msgf 'Cannot write to %s. Reinstall with install.sh or update manually.' \
+            'Tidak bisa menulis ke %s. Pasang ulang dengan install.sh atau update manual.' \
+            "$_dir"
+        exit 1
+    fi
+    msg 'Checking for updates...' 'Memeriksa pembaruan...'
+    _tmp="$_dir/.nonton-cli.update.$$"
+    if ! curl -fsSL --max-time 30 "$update_url" -o "$_tmp"; then
+        rm -f "$_tmp"
+        msgf 'Could not download the update from %s' \
+            'Gagal mengunduh pembaruan dari %s' "$update_url"
+        exit 1
+    fi
+    _new_version="$(sed -n 's/^version_number="\([^"]*\)".*/\1/p' "$_tmp" | head -n 1)"
+    if [ -z "$_new_version" ] ||
+        ! head -n 1 "$_tmp" | grep -q '^#!/bin/sh' ||
+        ! grep -q '^# nonton-cli' "$_tmp"; then
+        rm -f "$_tmp"
+        msg 'Downloaded file does not look like nonton-cli' \
+            'File unduhan bukan nonton-cli'
+        exit 1
+    fi
+    if ! sh -n "$_tmp" 2>/dev/null; then
+        rm -f "$_tmp"
+        msg 'Downloaded update has syntax errors' \
+            'Pembaruan memiliki kesalahan sintaks'
+        exit 1
+    fi
+    if ! version_gt "$_new_version" "$version_number"; then
+        rm -f "$_tmp"
+        msgf 'Already up to date (%s).' 'Sudah versi terbaru (%s).' "$version_number"
+        return 0
+    fi
+    if ! chmod 755 "$_tmp"; then
+        rm -f "$_tmp"
+        msgf 'Could not replace %s' 'Gagal mengganti %s' "$_path"
+        exit 1
+    fi
+    if ! mv -f "$_tmp" "$_path"; then
+        rm -f "$_tmp"
+        msgf 'Could not replace %s' 'Gagal mengganti %s' "$_path"
+        exit 1
+    fi
+    msgf 'Updated nonton-cli: %s -> %s' 'nonton-cli diperbarui: %s -> %s' \
+        "$version_number" "$_new_version"
+}
+
 main() {
     while [ $# -gt 0 ]; do
         case "$1" in
             -a | --anime) choice=anime ; shift ;;
             -f | --film | --series) choice=film ; shift ;;
+            -U | --update)
+                if [ -z "$choice" ]; then
+                    update_now=1
+                    shift
+                else
+                    break
+                fi
+                ;;
             -h | --help) usage ; exit 0 ;;
             -V | --version) printf '%s\n' "$version_number" ; exit 0 ;;
             *) break ;;
         esac
     done
+
+    if [ "$update_now" = 1 ]; then
+        self_update
+        exit 0
+    fi
 
     if [ -z "$choice" ]; then
         case "$menu_program" in

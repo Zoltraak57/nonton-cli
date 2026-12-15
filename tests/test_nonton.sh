@@ -108,7 +108,9 @@ assert_eq "0" "$_status" "-h before a query never reaches the backend"
 _help="$(sh "$_exe" --help 2>&1)"
 assert_contains "Pemakaian:" "$_help" "--help prints usage"
 assert_contains "-a, --anime" "$_help" "--help documents the anime flag"
-assert_eq "1.1.0" "$(sh "$_exe" -V 2>&1)" "-V prints the version"
+assert_contains "-U, --update" "$_help" "--help documents the update flag"
+assert_contains "NONTON_UPDATE_URL" "$_help" "--help documents the update URL"
+assert_eq "1.2.0" "$(sh "$_exe" -V 2>&1)" "-V prints the version"
 
 mkdir -p "$_tmp_nonton/fzfbin"
 cat >"$_tmp_nonton/fzfbin/fzf" <<'EOF'

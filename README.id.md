@@ -86,11 +86,29 @@ curl -fsSL https://raw.githubusercontent.com/Zoltraak57/lk21-cli/master/install.
 Lalu pasang `nonton-cli` dan perintah bahasa Inggrisnya:
 
 ```sh
-mkdir -p ~/.local/bin
-curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/nonton-cli \
-  -o ~/.local/bin/nonton-cli
-chmod +x ~/.local/bin/nonton-cli
-ln -sf nonton-cli ~/.local/bin/nonton-cli-en
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.id.sh | sh
+```
+
+Opsi installer ditulis setelah `sh -s --`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.id.sh \
+  | sh -s -- --prefix "$HOME/bin" --lang id
+```
+
+| Opsi | Default | Keterangan |
+| --- | --- | --- |
+| `--prefix DIR` | `~/.local/bin` | Folder instalasi |
+| `--lang en\|id` | locale | Bahasa installer |
+| `--yes` | mati | Lewati konfirmasi |
+| `--no-deps` | mati | Lewati pemeriksaan dependensi |
+| `--interactive` | mati | Minta konfirmasi saat skrip dijalankan dari file |
+| `-h`, `--help` | | Bantuan |
+
+Installer bahasa Inggris ada di `install.sh`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/install.sh | sh
 ```
 
 Atau clone repo dan biarkan `make` yang memasang:
@@ -142,12 +160,8 @@ pkg up -y
 pkg install curl fzf mpv yt-dlp termux-am git
 ```
 
-Ikuti [Quick install](#quick-install), ganti `~/.local/bin` dengan
-`$PREFIX/bin`:
-
-```sh
-ln -sf nonton-cli "$PREFIX/bin/nonton-cli-en"
-```
+Ikuti [Quick install](#quick-install). Di Termux installer mendeteksi
+`$PREFIX` dan memasang kedua perintah ke `$PREFIX/bin` otomatis.
 
 Di Android 14, `termux-am` diperlukan agar perintah `am` bisa membuka aplikasi
 lain.
@@ -209,26 +223,27 @@ dan [lk21-cli](https://github.com/Zoltraak57/lk21-cli#uninstall).
 
 ## Update
 
-`nonton-cli` hanya satu skrip. Unduh ulang:
-
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main/nonton-cli \
-  -o ~/.local/bin/nonton-cli
-chmod +x ~/.local/bin/nonton-cli
+nonton-cli -U
 ```
 
-Dari clone, pakai `git pull && make install PREFIX="$HOME/.local"`.
+`-U` mengunduh skrip terbaru dari `main`, memeriksa bahwa isinya memang
+`nonton-cli`, mengecek sintaksnya, lalu membandingkan versi. File hanya
+diganti bila versi remote lebih baru, dan symlink `nonton-cli-en` tetap utuh.
 
-Backend bisa update sendiri, dan `-U` diteruskan seperti argumen lain:
+Backend bisa update sendiri, dan `-U` setelah `-a`/`-f` diteruskan:
 
 ```sh
 nonton-cli -a -U   # ani-id-cli-v4
 nonton-cli -f -U   # lk21-cli
 ```
 
+Set `NONTON_UPDATE_URL` untuk update dari salinan lain.
+
 ## Dependensi
 
 - POSIX `sh` dan `tr`
+- `curl` untuk `-U`; `readlink` juga bila perintahnya berupa symlink
 - `cut` bila memakai `fzf`
 - `fzf` opsional; tanpa itu menu memakai input bernomor biasa
 - `ani-id-cli` dan `lk21-cli` di `PATH`
@@ -277,14 +292,17 @@ melewati menu sepenuhnya.
 | --- | --- |
 | `-a`, `--anime` | Langsung ke `ani-id-cli` |
 | `-f`, `--film`, `--series` | Langsung ke `lk21-cli` |
+| `-U`, `--update` | Perbarui `nonton-cli` sendiri |
 | `-h`, `--help` | Tampilkan bantuan |
 | `-V`, `--version` | Tampilkan versi |
 
-Semua setelah `-a`/`-f` diteruskan apa adanya, jadi seluruh flag backend
+Flag backend setelah `-a`/`-f` diteruskan apa adanya, jadi seluruh flag backend
 bekerja: `-c`, `-q`, `-e`, `-p`, `-s`, `-S`, `--download`, `--debug`, `--vlc`,
-`--no-detach`, `-U`, dan subcommand lk21-cli seperti `latest` atau `play`.
+`--no-detach`, `-U` (update backend), dan subcommand lk21-cli seperti `latest`
+atau `play`. `nonton-cli` tetap menangani `-h` dan `-V` miliknya sendiri.
 
-Letakkan `-a`/`-f` sebelum argumen pertama.
+Letakkan `-a`/`-f` sebelum argumen pertama. `-U` sebelum argumen apa pun
+memperbarui `nonton-cli`; `-U` setelah `-a`/`-f` diteruskan ke backend.
 
 ### Environment
 
@@ -294,6 +312,7 @@ Letakkan `-a`/`-f` sebelum argumen pertama.
 | `NONTON_FILM_CLI` | `lk21-cli` | Perintah film/series |
 | `NONTON_MENU` | `fzf` bila stdin/stderr terminal dan `fzf` ada, selain itu `plain` | `fzf` atau `plain` |
 | `NONTON_LANG` | dari nama perintah (`id` atau `en`) | Bahasa antarmuka |
+| `NONTON_UPDATE_URL` | GitHub raw `main` | URL skrip untuk `-U` |
 
 Bila `fzf` terpasang, `nonton-cli` juga memberi menu fzf milik backend
 (hasil pencarian, episode, kualitas) tema hitam-putih yang sama.
