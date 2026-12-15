@@ -9,6 +9,11 @@
 </p>
 
 <p align=center>
+<img width="2400" height="660" alt="logo-banner-dark" src="https://github.com/user-attachments/assets/a2599cdc-bc76-4206-87b9-72419abf685f" />
+
+
+
+<p align=center>
 <b>English</b> · <a href="README.id.md">Bahasa Indonesia</a>
 </p>
 
