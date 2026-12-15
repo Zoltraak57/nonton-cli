@@ -10,6 +10,7 @@ check_deps=1
 want_help=0
 want_interactive=0
 unknown=""
+arg_error=""
 
 default_url="${NONTON_INSTALL_URL:-https://raw.githubusercontent.com/Zoltraak57/nonton-cli/main}"
 
@@ -37,8 +38,10 @@ t() {
         id:cancelled) printf '%s' 'Dibatalkan.' ;;
         en:err_unknown) printf '%s' 'Unknown option' ;;
         id:err_unknown) printf '%s' 'Opsi tidak dikenal' ;;
-        en:err_lang) printf '%s' '--lang must be en or id' ;;
-        id:err_lang) printf '%s' '--lang harus en atau id' ;;
+        en:err_arg) printf '%s' 'requires an argument' ;;
+        id:err_arg) printf '%s' 'butuh nilai' ;;
+        en:err_source) printf '%s' 'Source is not a valid nonton-cli script' ;;
+        id:err_source) printf '%s' 'Sumber bukan skrip nonton-cli yang valid' ;;
         en:err_download) printf '%s' 'Could not download' ;;
         id:err_download) printf '%s' 'Gagal mengunduh' ;;
         en:err_temp) printf '%s' 'Could not create a temporary folder' ;;
@@ -79,7 +82,10 @@ ask() {
     _ask_prompt="$1"
     _ask_default="$2"
     printf '%s' "$_ask_prompt" >&2
-    IFS= read -r _ask_answer || _ask_answer=""
+    if ! IFS= read -r _ask_answer; then
+        printf '%s' '__nonton_eof__'
+        return 0
+    fi
     [ -z "$_ask_answer" ] && _ask_answer="$_ask_default"
     printf '%s' "$_ask_answer"
 }
@@ -118,11 +124,34 @@ check_deps() {
     return 0
 }
 
+dir_in_path() {
+    _want_dir="$1"
+    [ -d "$_want_dir" ] || return 1
+    _want_real="$(CDPATH= cd -- "$_want_dir" 2>/dev/null && pwd -P)" ||
+        _want_real="$_want_dir"
+    _path_ifs="$IFS"
+    IFS=:
+    set -f
+    for _entry in ${PATH:-}; do
+        [ -z "$_entry" ] && _entry="."
+        _entry_real="$(CDPATH= cd -- "$_entry" 2>/dev/null && pwd -P)" ||
+            _entry_real="$_entry"
+        if [ "$_entry_real" = "$_want_real" ]; then
+            IFS="$_path_ifs"
+            set +f
+            return 0
+        fi
+    done
+    IFS="$_path_ifs"
+    set +f
+    return 1
+}
+
 while [ $# -gt 0 ]; do
     case "$1" in
         --prefix)
             if [ $# -lt 2 ]; then
-                unknown="$1"
+                arg_error="$1"
                 break
             fi
             prefix="$2"
@@ -131,7 +160,7 @@ while [ $# -gt 0 ]; do
         --prefix=*) prefix="${1#*=}" ; shift ;;
         --lang)
             if [ $# -lt 2 ]; then
-                unknown="$1"
+                arg_error="$1"
                 break
             fi
             lang="$2"
@@ -163,6 +192,12 @@ else
     esac
 fi
 
+if [ -n "$arg_error" ]; then
+    printf '%s %s\n' "$arg_error" "$(t err_arg)" >&2
+    usage >&2
+    exit 1
+fi
+
 if [ -n "$unknown" ]; then
     printf '%s: %s\n' "$(t err_unknown)" "$unknown" >&2
     usage >&2
@@ -184,15 +219,22 @@ case "$prefix" in
     "~") prefix="${HOME:-}" ;;
     "~/"*) prefix="${HOME:-}/${prefix#~/}" ;;
 esac
+while [ "$prefix" != "/" ] && [ "${prefix%/}" != "$prefix" ]; do
+    prefix="${prefix%/}"
+done
 if [ -z "$prefix" ]; then
     printf '%s\n' "$(t err_install)" >&2
     exit 1
 fi
 
 _tmp_src=""
+_stage=""
 cleanup() {
     if [ -n "$_tmp_src" ]; then
         rm -rf "$_tmp_src"
+    fi
+    if [ -n "$_stage" ] && [ -e "$_stage" ]; then
+        rm -f "$_stage"
     fi
     return 0
 }
@@ -215,16 +257,19 @@ if [ -z "$src_dir" ]; then
         printf '%s\n' "$(t err_temp)" >&2
         exit 1
     }
-    if ! curl -fsSL "$default_url/nonton-cli" -o "$_tmp_src/nonton-cli" 2>/dev/null; then
-        printf '%s: nonton-cli\n' "$(t err_download)" >&2
-        exit 1
-    fi
-    if ! sh -n "$_tmp_src/nonton-cli" 2>/dev/null ||
-        ! grep -q 'nonton-cli' "$_tmp_src/nonton-cli"; then
+    if ! curl -fsSL --max-time 30 "$default_url/nonton-cli" \
+        -o "$_tmp_src/nonton-cli" 2>/dev/null; then
         printf '%s: nonton-cli\n' "$(t err_download)" >&2
         exit 1
     fi
     src_dir="$_tmp_src"
+fi
+
+if ! sh -n "$src_dir/nonton-cli" 2>/dev/null ||
+    ! head -n 1 "$src_dir/nonton-cli" | grep -q '^#!/bin/sh' ||
+    ! grep -q '^# nonton-cli' "$src_dir/nonton-cli"; then
+    printf '%s: nonton-cli\n' "$(t err_source)" >&2
+    exit 1
 fi
 
 if [ "$check_deps" = 1 ]; then
@@ -245,43 +290,49 @@ if [ "$interactive" = 1 ]; then
         "$(t confirm_install)" "$(t confirm_to)" "$prefix")"
     _confirm="$(ask "$_confirm_prompt" y)"
     case "$_confirm" in
-        n | N | no | NO | tidak | Tidak)
+        n | N | no | NO | tidak | Tidak | __nonton_eof__)
             printf '%s\n' "$(t cancelled)" >&2
             exit 0
             ;;
     esac
 fi
 
-mkdir -p "$prefix" || exit 1
+mkdir -p "$prefix" ||
+    { printf '%s: %s\n' "$(t err_install)" "$prefix" >&2; exit 1; }
+_stage="$prefix/.nonton-cli.install.$$"
 if command -v install >/dev/null 2>&1; then
-    install -m 755 "$src_dir/nonton-cli" "$prefix/nonton-cli" ||
+    install -m 755 "$src_dir/nonton-cli" "$_stage" ||
         { printf '%s: nonton-cli\n' "$(t err_install)" >&2; exit 1; }
 else
-    cp "$src_dir/nonton-cli" "$prefix/nonton-cli" &&
-        chmod 755 "$prefix/nonton-cli" ||
+    cp "$src_dir/nonton-cli" "$_stage" &&
+        chmod 755 "$_stage" ||
         { printf '%s: nonton-cli\n' "$(t err_install)" >&2; exit 1; }
 fi
+
+_got="$(NONTON_LANG=id "$_stage" -V 2>/dev/null)" || _got=""
+[ -n "$_got" ] || {
+    printf '%s: nonton-cli\n' "$(t err_verify)" >&2
+    exit 1
+}
+
+if ! mv -f "$_stage" "$prefix/nonton-cli"; then
+    printf '%s: nonton-cli\n' "$(t err_install)" >&2
+    exit 1
+fi
+_stage=""
 printf '%s %s\n' "$(t installed)" "$prefix/nonton-cli"
 
 ln -sf nonton-cli "$prefix/nonton-cli-en" ||
     { printf '%s: nonton-cli-en\n' "$(t err_install)" >&2; exit 1; }
 
-_got="$(NONTON_LANG=id "$prefix/nonton-cli" -V 2>/dev/null)" || _got=""
-[ -n "$_got" ] || {
-    printf '%s: nonton-cli\n' "$(t err_verify)" >&2
-    exit 1
-}
 _got="$(NONTON_LANG=en "$prefix/nonton-cli-en" -V 2>/dev/null)" || _got=""
 [ -n "$_got" ] || {
     printf '%s: nonton-cli-en\n' "$(t err_verify)" >&2
     exit 1
 }
 
-case ":${PATH:-}:" in
-    *":$prefix:"*) ;;
-    *)
-        printf '%s %s\n' "$prefix" "$(t path_warning)" >&2
-        printf '  export PATH="%s:$PATH"\n' "$prefix" >&2
-        ;;
-esac
+if ! dir_in_path "$prefix"; then
+    printf '%s %s\n' "$prefix" "$(t path_warning)" >&2
+    printf '  export PATH="%s:$PATH"\n' "$prefix" >&2
+fi
 printf '%s nonton-cli "one piece"\n' "$(t done)"

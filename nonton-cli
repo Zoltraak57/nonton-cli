@@ -64,6 +64,7 @@ Opsi:
   -a, --anime       langsung ke ani-id-cli (anime)
   -f, --film        langsung ke lk21-cli (film/series)
       --series      sama dengan --film
+  -U, --update      perbarui nonton-cli sendiri
   -h, --help        tampilkan bantuan
   -V, --version     tampilkan versi
 
@@ -84,6 +85,7 @@ Lingkungan:
   NONTON_FILM_CLI    perintah film  (default: lk21-cli)
   NONTON_MENU        fzf atau plain (default: fzf bila terminal & tersedia)
   NONTON_LANG        id atau en (default: dari nama perintah)
+  NONTON_UPDATE_URL  URL skrip untuk -U
 EOF
     else
         cat <<EOF
@@ -96,6 +98,7 @@ Options:
   -a, --anime       go straight to ani-id-cli (anime)
   -f, --film        go straight to lk21-cli (film/series)
       --series      same as --film
+  -U, --update      update nonton-cli itself
   -h, --help        show this help
   -V, --version     show the version
 
@@ -116,6 +119,7 @@ Environment:
   NONTON_FILM_CLI    film command  (default: lk21-cli)
   NONTON_MENU        fzf or plain (default: fzf when a terminal and available)
   NONTON_LANG        id or en (default: from the command name)
+  NONTON_UPDATE_URL  script URL used by -U
 EOF
     fi
 }
@@ -252,16 +256,29 @@ self_path() {
 }
 
 self_update() {
+    _path="$(self_path "$0")"
+    _dir="$(dirname "$_path")"
+    if [ -L "$_path" ]; then
+        msgf 'Could not resolve the symlink %s; readlink is required. Reinstall with install.sh or update manually.' \
+            'Gagal membaca symlink %s; readlink dibutuhkan. Pasang ulang dengan install.sh atau update manual.' \
+            "$_path"
+        exit 1
+    fi
+    if [ ! -f "$_path" ] ||
+        ! head -n 1 "$_path" | grep -q '^#!/bin/sh' ||
+        ! grep -q '^# nonton-cli' "$_path"; then
+        msg 'The running script does not look like nonton-cli. Reinstall with install.sh or update manually.' \
+            'Skrip yang berjalan bukan nonton-cli. Pasang ulang dengan install.sh atau update manual.'
+        exit 1
+    fi
     if ! command -v curl >/dev/null 2>&1; then
         msg 'curl is required to update.' 'curl dibutuhkan untuk memperbarui.'
         exit 1
     fi
-    _path="$(self_path "$0")"
-    _dir="$(dirname "$_path")"
-    if [ ! -w "$_path" ] && [ ! -w "$_dir" ]; then
-        msgf 'Cannot write %s. Reinstall with install.sh or update manually.' \
-            'Tidak bisa menulis %s. Pasang ulang dengan install.sh atau update manual.' \
-            "$_path"
+    if [ ! -w "$_dir" ]; then
+        msgf 'Cannot write to %s. Reinstall with install.sh or update manually.' \
+            'Tidak bisa menulis ke %s. Pasang ulang dengan install.sh atau update manual.' \
+            "$_dir"
         exit 1
     fi
     msg 'Checking for updates...' 'Memeriksa pembaruan...'

@@ -10,7 +10,7 @@ if [ -f "$0" ]; then
 fi
 
 if [ -n "$_dir" ] && [ -f "$_dir/install.sh" ]; then
-    exec sh "$_dir/install.sh" --lang id "$@"
+    exec sh "$_dir/install.sh" "$@" --lang id
 fi
 
 _tmp_script=""
@@ -26,7 +26,8 @@ _tmp_script="$(mktemp 2>/dev/null || mktemp -t nonton-install)" || {
     printf '%s\n' 'install.id.sh: gagal membuat file sementara.' >&2
     exit 1
 }
-if ! curl -fsSL "$default_url/install.sh" -o "$_tmp_script" 2>/dev/null; then
+if ! curl -fsSL --max-time 30 "$default_url/install.sh" \
+    -o "$_tmp_script" 2>/dev/null; then
     printf '%s\n' 'install.id.sh: gagal mengunduh install.sh.' >&2
     exit 1
 fi
@@ -35,4 +36,4 @@ if ! sh -n "$_tmp_script" 2>/dev/null; then
     exit 1
 fi
 
-sh "$_tmp_script" --lang id "$@"
+sh "$_tmp_script" "$@" --lang id

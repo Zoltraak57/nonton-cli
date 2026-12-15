@@ -160,12 +160,8 @@ pkg up -y
 pkg install curl fzf mpv yt-dlp termux-am git
 ```
 
-Ikuti [Quick install](#quick-install), ganti `~/.local/bin` dengan
-`$PREFIX/bin`:
-
-```sh
-ln -sf nonton-cli "$PREFIX/bin/nonton-cli-en"
-```
+Ikuti [Quick install](#quick-install). Di Termux installer mendeteksi
+`$PREFIX` dan memasang kedua perintah ke `$PREFIX/bin` otomatis.
 
 Di Android 14, `termux-am` diperlukan agar perintah `am` bisa membuka aplikasi
 lain.
@@ -247,6 +243,7 @@ Set `NONTON_UPDATE_URL` untuk update dari salinan lain.
 ## Dependensi
 
 - POSIX `sh` dan `tr`
+- `curl` untuk `-U`; `readlink` juga bila perintahnya berupa symlink
 - `cut` bila memakai `fzf`
 - `fzf` opsional; tanpa itu menu memakai input bernomor biasa
 - `ani-id-cli` dan `lk21-cli` di `PATH`
@@ -299,10 +296,10 @@ melewati menu sepenuhnya.
 | `-h`, `--help` | Tampilkan bantuan |
 | `-V`, `--version` | Tampilkan versi |
 
-Semua setelah `-a`/`-f` diteruskan apa adanya, jadi seluruh flag backend
+Flag backend setelah `-a`/`-f` diteruskan apa adanya, jadi seluruh flag backend
 bekerja: `-c`, `-q`, `-e`, `-p`, `-s`, `-S`, `--download`, `--debug`, `--vlc`,
 `--no-detach`, `-U` (update backend), dan subcommand lk21-cli seperti `latest`
-atau `play`.
+atau `play`. `nonton-cli` tetap menangani `-h` dan `-V` miliknya sendiri.
 
 Letakkan `-a`/`-f` sebelum argumen pertama. `-U` sebelum argumen apa pun
 memperbarui `nonton-cli`; `-U` setelah `-a`/`-f` diteruskan ke backend.

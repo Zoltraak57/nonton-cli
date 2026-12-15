@@ -162,12 +162,8 @@ pkg up -y
 pkg install curl fzf mpv yt-dlp termux-am git
 ```
 
-Follow [Quick install](#quick-install), replacing `~/.local/bin` with
-`$PREFIX/bin`:
-
-```sh
-ln -sf nonton-cli "$PREFIX/bin/nonton-cli-en"
-```
+Then follow [Quick install](#quick-install). On Termux the installer detects
+`$PREFIX` and installs both commands into `$PREFIX/bin` automatically.
 
 On Android 14, `termux-am` is required so the `am` command can launch other
 apps.
@@ -250,6 +246,7 @@ Set `NONTON_UPDATE_URL` to update from another copy.
 ## Dependencies
 
 - POSIX `sh` and `tr`
+- `curl` for `-U`; `readlink` too when the command is a symlink
 - `cut` when `fzf` is used
 - `fzf` optional; without it the menu uses plain numbered input
 - `ani-id-cli` and `lk21-cli` in `PATH`
@@ -302,10 +299,10 @@ entirely.
 | `-h`, `--help` | Help |
 | `-V`, `--version` | Version |
 
-Everything after `-a`/`-f` is forwarded untouched, so every backend flag
+Backend flags after `-a`/`-f` are forwarded untouched, so every backend flag
 works: `-c`, `-q`, `-e`, `-p`, `-s`, `-S`, `--download`, `--debug`, `--vlc`,
 `--no-detach`, `-U` (backend update), and lk21-cli subcommands such as
-`latest` or `play`.
+`latest` or `play`. `nonton-cli` still handles its own `-h` and `-V`.
 
 Put `-a`/`-f` before the first forwarded argument. `-U` before any argument
 updates `nonton-cli`; `-U` after `-a`/`-f` goes to the backend.
