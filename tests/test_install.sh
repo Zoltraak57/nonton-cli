@@ -346,6 +346,8 @@ assert_contains "Could not install ani-id-cli" "$_install_out" \
     "a failed backend is named"
 assert_contains "curl -fsSL" "$_install_out" \
     "a failed backend shows the manual command"
+assert_contains "--prefix \"$_install_tmp/bin\"" "$_install_out" \
+    "a failed backend shows the manual command with the same prefix"
 _install_clean
 
 _install_new
@@ -372,6 +374,44 @@ assert_eq "ani-id-cli lang=id no_deps=0" \
 assert_eq "lk21-cli lang=id no_deps=0" \
     "$(cat "$_install_tmp/bin/.lk21-cli.args")" \
     "the film backend gets the language without --no-deps"
+_install_clean
+
+_make_fake_backend_stdin() {
+    _make_fake_backend "$1" "$2"
+    {
+        head -n 1 "$2/install.sh"
+        printf '%s\n' 'if read -r _junk; then printf "read\n" > "${STDIN_MARKER:-/dev/null}"; fi'
+        tail -n +2 "$2/install.sh"
+    } >"$2/install.sh.new"
+    mv "$2/install.sh.new" "$2/install.sh"
+}
+
+_install_new
+_make_fake_backend_stdin ani-id-cli "$_install_tmp/ani"
+_make_fake_backend lk21-cli "$_install_tmp/film"
+printf 'leftover\n' >"$_install_tmp/stdin"
+_install_status=0
+_install_out="$(HOME="$_install_tmp/home" PATH="/usr/bin:/bin" \
+    NONTON_ANI_INSTALL_URL="file://$_install_tmp/ani" \
+    NONTON_FILM_INSTALL_URL="file://$_install_tmp/film" \
+    STDIN_MARKER="$_install_tmp/marker" \
+    sh ../install.sh --prefix "$_install_tmp/bin" --yes --no-deps --lang en \
+    <"$_install_tmp/stdin" 2>&1)" || _install_status=$?
+assert_eq "0" "$_install_status" "backends do not break a direct install"
+assert_eq "no" "$([ -e "$_install_tmp/marker" ] && echo yes || echo no)" \
+    "the backend installer does not read the installer's stdin"
+_install_clean
+
+_install_new
+mkdir -p "$_install_tmp/bin/ani-id-cli"
+_make_fake_backend lk21-cli "$_install_tmp/film"
+_install_backends_run --no-deps --lang en
+assert_not_contains "Already installed: ani-id-cli" "$_install_out" \
+    "a directory named like a backend is not a backend"
+assert_eq "1" "$_install_status" \
+    "a directory named like a backend does not count as installed"
+assert_eq "yes" "$([ -x "$_install_tmp/bin/lk21-cli" ] && echo yes)" \
+    "a directory named like a backend does not block the other backend"
 _install_clean
 
 _install_help="$(PATH="/usr/bin:/bin" sh ../install.sh --help --lang en 2>&1)"

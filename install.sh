@@ -50,8 +50,6 @@ t() {
         id:backend_installing) printf '%s' 'Memasang' ;;
         en:backend_failed) printf '%s' 'Could not install' ;;
         id:backend_failed) printf '%s' 'Gagal memasang' ;;
-        en:confirm_to) printf '%s' 'to' ;;
-        id:confirm_to) printf '%s' 'ke' ;;
         en:cancelled) printf '%s' 'Cancelled.' ;;
         id:cancelled) printf '%s' 'Dibatalkan.' ;;
         en:err_unknown) printf '%s' 'Unknown option' ;;
@@ -172,7 +170,7 @@ dir_in_path() {
 
 backend_installed() {
     command -v "$1" >/dev/null 2>&1 && return 0
-    [ -x "$prefix/$1" ] && return 0
+    [ -f "$prefix/$1" ] && [ -x "$prefix/$1" ] && return 0
     return 1
 }
 
@@ -198,9 +196,10 @@ install_backend() {
     fi
     if [ "$check_deps" = 0 ]; then
         sh "$_tmp_backend/install.sh" --prefix "$prefix" --lang "$lang" \
-            --yes --no-deps
+            --yes --no-deps </dev/null
     else
-        sh "$_tmp_backend/install.sh" --prefix "$prefix" --lang "$lang" --yes
+        sh "$_tmp_backend/install.sh" --prefix "$prefix" --lang "$lang" \
+            --yes </dev/null
     fi || {
         _status=$?
         rm -rf "$_tmp_backend"
@@ -417,12 +416,14 @@ if [ "$install_backends" = 1 ]; then
     install_backend ani-id-cli "$ani_install_url" || {
         backends_failed=1
         printf '%s %s\n' "$(t backend_failed)" ani-id-cli >&2
-        printf '  curl -fsSL %s/install.sh | sh\n' "$ani_install_url" >&2
+        printf '  curl -fsSL %s/install.sh | sh -s -- --prefix "%s" --lang %s --yes\n' \
+            "$ani_install_url" "$prefix" "$lang" >&2
     }
     install_backend lk21-cli "$film_install_url" || {
         backends_failed=1
         printf '%s %s\n' "$(t backend_failed)" lk21-cli >&2
-        printf '  curl -fsSL %s/install.sh | sh\n' "$film_install_url" >&2
+        printf '  curl -fsSL %s/install.sh | sh -s -- --prefix "%s" --lang %s --yes\n' \
+            "$film_install_url" "$prefix" "$lang" >&2
     }
 fi
 
